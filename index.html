@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070418">
+<title>Chain Pop</title>
+<meta name="description" content="One tap sets off a chain reaction of glowing bubbles. Find the perfect tap, play the daily puzzle and challenge a friend.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap">
+<style>
+  :root {
+    --bg: #070418;
+    --card: #15102f;
+    --card2: #1e1844;
+    --line: rgba(160, 140, 255, 0.22);
+    --ink: #f4f0ff;
+    --soft: #b3a9d9;
+    --pink: #ff4fa3;
+    --cyan: #33e8ff;
+    --gold: #ffd23f;
+    --display: "Bungee", "Arial Black", system-ui, sans-serif;
+    --body: "Nunito", system-ui, -apple-system, sans-serif;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body);
+    overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; touch-action: none;
+  }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud {
+    position: fixed; left: 0; right: 0; top: 0; pointer-events: none; z-index: 2;
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+  }
+  .hudrow { display: flex; align-items: center; gap: 10px; }
+  .label { flex: 1; min-width: 0; line-height: 1.1; }
+  .label b { display: block; font: 400 20px var(--display); letter-spacing: 0.5px; color: #fff; text-shadow: 0 0 12px rgba(51, 232, 255, 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label small { display: block; font: 800 13px var(--body); color: var(--soft); margin-top: 3px; white-space: nowrap; }
+  .ib {
+    pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid rgba(180, 160, 255, 0.45);
+    background: rgba(30, 24, 68, 0.6); color: #fff; font: 900 17px var(--body); display: grid; place-items: center; cursor: pointer; padding: 0; flex: 0 0 auto;
+  }
+  .ib svg { width: 20px; height: 20px; }
+  .meter { position: relative; height: 12px; margin: 10px 4px 0 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+  .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff4fa3, #ffd23f 60%, #33e8ff); box-shadow: 0 0 12px rgba(255, 79, 163, 0.7); transition: width .18s ease-out; }
+  .meter .tick { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; }
+  .meter .tick svg { width: 22px; height: 22px; fill: #2a2350; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.6; transition: transform .25s; }
+  .meter .tick.on svg { fill: var(--gold); stroke: #fff; filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.9)); animation: starpop .45s ease-out; }
+  .meter .tick i { position: absolute; top: 20px; font: 800 11px var(--body); font-style: normal; color: var(--soft); }
+  @keyframes starpop { 0% { transform: scale(0.4) } 60% { transform: scale(1.45) } 100% { transform: scale(1) } }
+  .hint {
+    position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; z-index: 2;
+    font: 800 15px var(--body); color: #e6e0ff; text-shadow: 0 0 10px rgba(120, 90, 255, 0.8); padding: 0 24px; transition: opacity .4s;
+    animation: breathe 2.2s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%, 100% { opacity: 0.55 } 50% { opacity: 1 } }
+  .tut {
+    position: fixed; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; align-items: center; gap: 10px;
+    max-width: 520px; margin: 0 auto; background: rgba(20, 14, 48, 0.9); border: 1px solid rgba(160, 130, 255, 0.5); border-radius: 18px;
+    padding: 12px 12px 12px 16px; box-shadow: 0 0 26px rgba(120, 90, 255, 0.4);
+  }
+  .tut p { flex: 1; margin: 0; font: 800 16px/1.35 var(--body); color: #fff; }
+  .tut p small { display: block; font: 900 11px var(--body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--soft); margin-bottom: 3px; }
+  .tut p b { color: var(--gold); }
+  .tut button { flex: 0 0 auto; background: transparent; border: 1px solid rgba(255, 255, 255, 0.35); color: #e6e0ff; font: 800 13px var(--body); border-radius: 12px; padding: 9px 13px; }
+  .finger { position: fixed; left: 0; top: 0; width: 64px; height: 80px; z-index: 3; pointer-events: none; transform-origin: 22px 6px; filter: drop-shadow(0 0 10px rgba(51, 232, 255, 0.85)); will-change: transform, opacity; }
+  .finger svg { width: 64px; height: 80px; display: block; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 40px); z-index: 7;
+    background: #fff; color: #1a1236; font: 800 15px var(--body); padding: 10px 16px; border-radius: 14px; max-width: min(360px, 88vw);
+    text-align: center; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); pointer-events: none; transition: opacity .25s;
+  }
+  .sheet { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(4, 2, 16, 0.55); z-index: 5; }
+  .sheet.center { align-items: center; }
+  .card {
+    width: min(440px, 100%); box-sizing: border-box; margin: 0 auto; background: linear-gradient(180deg, var(--card2), var(--card)); color: var(--ink);
+    border: 1px solid var(--line); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 22px 20px max(20px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 50px rgba(0, 0, 0, 0.6), 0 0 40px rgba(120, 80, 255, 0.18); animation: up .35s cubic-bezier(.2, .9, .3, 1.2);
+    max-height: 90vh; overflow: auto; touch-action: pan-y; -webkit-user-select: text; user-select: text;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .card h2 { margin: 0 0 6px; font: 400 26px var(--display); color: #fff; letter-spacing: 0.5px; }
+  .card p { margin: 8px 0; line-height: 1.45; font-size: 15px; color: #ddd6f6; }
+  .card a { color: var(--cyan); font-weight: 800; }
+  .logo { margin: 4px 0 2px; font: 400 52px var(--display); line-height: 0.95; letter-spacing: 1px; text-align: center; color: #fff;
+    text-shadow: 0 0 6px #fff, 0 0 18px var(--pink), 0 0 36px var(--pink); }
+  .logo span { display: block; color: #fff; text-shadow: 0 0 6px #fff, 0 0 18px var(--cyan), 0 0 36px var(--cyan); }
+  .tag { text-align: center; font: 800 15px var(--body); color: var(--soft); margin: 10px 0 4px; }
+  .eyebrow { font: 900 12px var(--body); letter-spacing: 1.6px; text-transform: uppercase; color: var(--soft); }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 16px; padding: 15px 10px; font: 400 18px var(--display); letter-spacing: 0.5px; cursor: pointer;
+    background: #2b2358; color: #fff; box-shadow: 0 4px 0 #17122f; line-height: 1.15;
+  }
+  .btn small { display: block; font: 800 12px var(--body); letter-spacing: 0.3px; opacity: 0.85; margin-top: 3px; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #17122f; }
+  .btn.go { background: linear-gradient(180deg, #ff6bb4, #ff3d95); box-shadow: 0 4px 0 #a3185a, 0 0 22px rgba(255, 79, 163, 0.45); }
+  .btn.go:active { box-shadow: 0 1px 0 #a3185a; }
+  .btn.cy { background: linear-gradient(180deg, #53eeff, #18c6e6); color: #08202a; box-shadow: 0 4px 0 #0d7f95, 0 0 22px rgba(51, 232, 255, 0.35); }
+  .btn.cy:active { box-shadow: 0 1px 0 #0d7f95; }
+  .btn.small { font-size: 15px; padding: 12px 8px; }
+  .btn:disabled { opacity: 0.4; }
+  .credit { text-align: center; margin: 16px 0 2px; font: 800 13px var(--body); color: var(--soft); }
+  .credit a { color: var(--cyan); }
+  .stars { display: flex; justify-content: center; gap: 10px; margin: 8px 0 4px; }
+  .stars svg { width: 54px; height: 54px; fill: #2a2350; stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.2; }
+  .stars svg.on { fill: var(--gold); stroke: #fff; filter: drop-shadow(0 0 10px rgba(255, 210, 63, 0.9)); animation: starpop .5s ease-out both; }
+  .stars svg:nth-child(2) { margin-top: -10px; }
+  .big { text-align: center; font: 400 40px var(--display); color: #fff; margin: 4px 0 0; text-shadow: 0 0 16px rgba(51, 232, 255, 0.6); }
+  .big small { display: block; font: 800 15px var(--body); color: var(--soft); text-shadow: none; margin-top: 4px; }
+  .line { text-align: center; color: #ddd6f6; }
+  .badge { display: block; width: fit-content; margin: 6px auto; background: var(--gold); color: #1a1236; font: 900 13px var(--body); letter-spacing: 1.2px; padding: 5px 12px; border-radius: 99px; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 6px; }
+  .lv { aspect-ratio: 1; border-radius: 14px; border: 1.5px solid var(--line); background: #211a4a; color: #fff; font: 400 19px var(--display); cursor: pointer; padding: 2px 0 0; display: grid; place-items: center; align-content: center; gap: 2px; }
+  .lv span { font: 900 11px var(--body); letter-spacing: 1px; color: var(--gold); }
+  .lv span.none { color: rgba(255, 255, 255, 0.28); }
+  .lv.cur { border-color: var(--pink); box-shadow: 0 0 14px rgba(255, 79, 163, 0.55); }
+  .lv.locked { opacity: 0.38; }
+  .lv.locked svg { width: 18px; height: 18px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 2px; font-weight: 800; border-top: 1px solid var(--line); }
+  .switch input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--pink); flex: 0 0 auto; }
+  .switch small { display: block; font-weight: 600; color: var(--soft); }
+  .how { margin: 10px 0; padding-left: 20px; line-height: 1.5; font-size: 15px; color: #ddd6f6; }
+  .how li { margin: 4px 0; }
+  .legend { display: grid; gap: 8px; margin: 12px 0; }
+  .legend div { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #ddd6f6; line-height: 1.35; }
+  .legend b { color: #fff; }
+  .legend canvas { width: 40px; height: 40px; flex: 0 0 auto; }
+  .newkind { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .newkind canvas { width: 96px; height: 96px; margin: 6px 0; }
+  .vs { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 210, 63, 0.12); border: 1px solid rgba(255, 210, 63, 0.5); color: #fff; font: 800 15px var(--body); line-height: 1.4; text-align: center; }
+  .vs b { font: 400 18px var(--display); color: var(--gold); }
+  .result { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 12px 0 4px; }
+  .result .side { background: #211a4a; border-radius: 16px; padding: 10px 6px; text-align: center; border: 2px solid transparent; }
+  .result .side.win { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 210, 63, 0.4); }
+  .result .side b { display: block; font: 400 26px var(--display); color: #fff; }
+  .result .side span { font: 800 12px var(--body); color: var(--soft); overflow-wrap: anywhere; }
+  .result .side em { display: block; font: 900 11px var(--body); font-style: normal; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); margin-top: 2px; min-height: 13px; }
+  .result .mid { font: 400 18px var(--display); color: var(--pink); }
+  .namebox { display: flex; gap: 8px; margin-top: 12px; }
+  .namebox input, #tName { min-width: 0; font: 800 16px var(--body); padding: 11px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #0f0b26; color: #fff; }
+  .namebox input { flex: 1; }
+  .switch #tName { width: 150px; padding: 8px 10px; border-radius: 12px; }
+  .note { text-align: center; font-weight: 800; color: var(--cyan); margin: 12px 0 0; font-size: 14px; }
+  .linkbox { width: 100%; box-sizing: border-box; font: 13px var(--body); padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: #0f0b26; color: #fff; margin-top: 8px; }
+  .dailybox { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0 0; }
+  .dailybox div { flex: 1; text-align: center; background: #211a4a; border-radius: 14px; padding: 8px 4px; }
+  .dailybox b { display: block; font: 400 22px var(--display); color: #fff; }
+  .dailybox span { font: 900 10px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--soft); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud" id="hud">
+  <div class="hudrow">
+    <div class="label"><b id="lvLabel">Level 1</b><small id="lvSub">Pop 3 for a star</small></div>
+    <button class="ib" id="snd" aria-label="Sound" title="Sound"></button>
+    <button class="ib" id="homeBtn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div class="meter" id="meter"><div class="fill" id="fill"></div></div>
+</div>
+<div class="hint" id="hint">Tap once to start the chain</div>
+<div class="finger" id="finger" hidden><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M15 13a7 7 0 0 1 14 0v23a5.5 5.5 0 0 1 11 1a5.5 5.5 0 0 1 11 2a5 5 0 0 1 10 2v17c0 10-7 17-17 17H34c-6 0-10-2-13-7L8 52a5 5 0 0 1 7-7z" fill="#ffffff" stroke="#33e8ff" stroke-width="2.6" stroke-linejoin="round"/><path d="M29 36v9M40 37v9M51 39v8" stroke="#7fdcef" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></div>
+<div class="tut" id="tut" hidden role="status" aria-live="polite"><p id="tutText"></p><button id="tutSkip">Skip</button></div>
+
+<div class="sheet" id="titleSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="titleLogo">
+    <h1 class="logo" id="titleLogo">CHAIN<span>POP</span></h1>
+    <p class="tag">One tap. One chain. Make it count.</p>
+    <div id="vsIntro" hidden></div>
+    <div class="row"><button class="btn go" id="playBtn">Play<small id="playSub">Level 1</small></button></div>
+    <div class="row"><button class="btn cy" id="dailyBtn">Daily Pop<small id="dailySub">#1</small></button><button class="btn" id="levelsBtn">Levels<small id="starsSub">0 of 90 stars</small></button></div>
+    <div class="row"><button class="btn small" id="aboutBtn">How to play and settings</button></div>
+    <p class="credit">Brought to you by <a href="https://stooplight.com" target="_blank" rel="noopener">stooplight.com</a></p>
+  </div>
+</div>
+
+<div class="sheet" id="levelsSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="levelsTitle">
+    <div class="eyebrow" id="levelsStars">0 of 90 stars</div>
+    <h2 id="levelsTitle">Levels</h2>
+    <div class="grid" id="grid"></div>
+    <div class="row"><button class="btn" id="levelsBack">Back</button></div>
+  </div>
+</div>
+
+<div class="sheet center" id="introSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="introTitle" style="border-radius:26px;border-bottom:1px solid var(--line);margin:16px">
+    <div class="newkind">
+      <div class="eyebrow" id="introEyebrow">New bubble</div>
+      <canvas id="introIcon" width="192" height="192"></canvas>
+      <h2 id="introTitle">Nova</h2>
+      <p id="introLine"></p>
+    </div>
+    <div class="row"><button class="btn go" id="introGo">Got it</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="resultSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="resTitle">
+    <div class="eyebrow" id="resEyebrow" style="text-align:center">Level 1</div>
+    <div class="stars" id="resStars"></div>
+    <div id="resBadge"></div>
+    <div class="big" id="resTitle">0<small>popped</small></div>
+    <p class="line" id="resLine"></p>
+    <div class="result" id="vsResult" hidden>
+      <div class="side" id="vsMe"><b id="vsMePops">0</b><span>You</span><em id="vsMeTag"></em></div>
+      <div class="mid">VS</div>
+      <div class="side" id="vsThem"><b id="vsThemPops">0</b><span id="vsThemName"></span><em id="vsThemTag"></em></div>
+    </div>
+    <div class="dailybox" id="dailyBox" hidden>
+      <div><b id="dbBest">0</b><span>Best today</span></div>
+      <div><b id="dbTries">0</b><span>Tries left</span></div>
+      <div><b id="dbStreak">0</b><span>Day streak</span></div>
+    </div>
+    <div class="namebox" id="nameBox" hidden><input id="nameIn" maxlength="14" placeholder="Your name, so they know" autocomplete="nickname" enterkeyhint="send" aria-label="Your name"><button class="btn go small" id="nameGo" style="flex:0 0 auto;padding:12px 18px">Send</button></div>
+    <p class="note" id="shareNote" hidden></p>
+    <input class="linkbox" id="linkBox" readonly hidden aria-label="Link">
+    <div class="row"><button class="btn go" id="resMain">Next level</button></div>
+    <div class="row"><button class="btn cy small" id="resShare">Challenge a friend</button><button class="btn small" id="resAlt">Try again</button></div>
+    <div class="row"><button class="btn small" id="resMenu">Menu</button></div>
+    <p class="credit">Brought to you by <a href="https://stooplight.com" target="_blank" rel="noopener">stooplight.com</a></p>
+  </div>
+</div>
+
+<div class="sheet" id="aboutSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">How to play</h2>
+    <ul class="how">
+      <li>Bubbles drift around. You get <b>one tap</b>. Hold to see how wide your blast is, and let go to set it off.</li>
+      <li>Every bubble the blast touches pops with a blast of its own, and those blasts pop more. Watch where they drift and pick your moment.</li>
+      <li><b>Colors don't need to match.</b> Any bubble a blast touches pops, whatever its color. Bubbles with a symbol are special, shown below.</li>
+      <li>Pop enough for a star. Three stars means you found close to the perfect tap.</li>
+      <li><b>Daily Pop</b> is one board for everyone each day, with 3 tries. Your best counts and keeps your streak going.</li>
+      <li><b>Challenge a friend</b> sends them the same board, so you can see who gets the bigger chain.</li>
+    </ul>
+    <div class="legend" id="legend"></div>
+    <label class="switch" for="tName"><span>Your name for challenges</span><input id="tName" maxlength="14" placeholder="Your name" autocomplete="nickname"></label>
+    <label class="switch" for="tFx"><span>Sound effects</span><input id="tFx" type="checkbox"></label>
+    <label class="switch" for="tMusic"><span>Background music</span><input id="tMusic" type="checkbox"></label>
+    <label class="switch" for="tShake"><span>Screen shake<small>The screen jolts on big pops</small></span><input id="tShake" type="checkbox"></label>
+    <p class="credit">Brought to you by <a href="https://stooplight.com" target="_blank" rel="noopener">stooplight.com</a>, Vibe coded with Claude</p>
+    <div class="row"><button class="btn cy small" id="tutBtn">Show me the tutorial again</button></div>
+    <div class="row"><button class="btn go" id="aboutDone">Back</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- storage ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('chainpop.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('chainpop.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+// ---------- sound ----------
+// Same engine as Gravsling, Stack Attack and Spacejong: every sound is rendered once at load into a buffer, then played on demand.
+// Phones only allow sound after a tap, so any tap unlocks audio; if Web Audio stays locked, the same
+// sounds play through plain audio elements made from WAV blobs.
+const AC = window.AudioContext || window.webkitAudioContext;
+const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+const SND = {};
+const MUSIC_VOL = 0.26;
+let musicOn = store.get('music', true), fxOn = store.get('fx', true), soundOn = store.get('sound', true);
+let ac = null, master = null, musicSrc = null, musicGain = null, musicEl = null, musicHeld = false;
+// every <audio> we make, so leaving the page can silence all of them; asleep = page left, wait for a tap
+const ELS = new Set(); let asleep = false;
+function track(a) { ELS.add(a); a.addEventListener('ended', () => ELS.delete(a)); return a; }
+function kill(a) { try { a.pause(); a.loop = false; a.removeAttribute('src'); a.load(); } catch (e) {} ELS.delete(a); }
+
+function envAt(g, t, a, peak, dec) { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+function noiseSrc(c, dur, seed) {
+  const n = Math.ceil(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); let s = seed || 99;
+  for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; }
+  const src = c.createBufferSource(); src.buffer = buf; return src;
+}
+function tone(c, out, type, f0, f1, t, a, peak, dec) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + dec);
+  envAt(g, t, a, peak, dec); o.connect(g).connect(out); o.start(t); o.stop(t + a + dec + 0.05);
+}
+function noiseHit(c, out, t, type, freq, q, a, peak, dec, seed) {
+  const n = noiseSrc(c, a + dec + 0.05, seed), f = c.createBiquadFilter(), g = c.createGain();
+  f.type = type; f.frequency.value = freq; f.Q.value = q || 1; envAt(g, t, a, peak, dec); n.connect(f).connect(g).connect(out); n.start(t);
+}
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+// a brass voice: three detuned saws through a filter that opens on the attack, with a little vibrato
+function brass(c, out, m, t, dur, vol) {
+  const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3400, t + 0.06); f.frequency.exponentialRampToValueAtTime(1500, t + 0.3);
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.035);
+  g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.06, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(dur > 0.4 ? 9 : 0, t + Math.min(dur, 0.5));
+  lfo.connect(lg); lfo.start(t); lfo.stop(t + dur + 0.2);
+  for (const det of [-9, 0, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det; lg.connect(o.detune); o.connect(f); o.start(t); o.stop(t + dur + 0.2); }
+  f.connect(g).connect(out);
+}
+function snareRoll(c, out, t0, t1, v0, v1) {
+  const step = 1 / 22; for (let t = t0, i = 0; t < t1; t += step, i++) noiseHit(c, out, t, 'bandpass', 2400, 0.8, 0.002, v0 + (v1 - v0) * (t - t0) / (t1 - t0), 0.06, 40 + i);
+}
+function cymbal(c, out, t, vol) { noiseHit(c, out, t, 'highpass', 6500, 0.7, 0.004, vol, 1.6, 77); }
+function timp(c, out, t, m, vol) { tone(c, out, 'sine', hz(m) * 1.5, hz(m), t, 0.004, vol, 0.9); noiseHit(c, out, t, 'lowpass', 300, 1, 0.003, vol * 0.5, 0.15, 5); }
+// bubble pops climb a major pentatonic as the chain grows
+const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98];
+function chime(c, o, m, v) {
+  v = v || 1;
+  tone(c, o, 'sine', hz(m), 0, 0, 0.004, 0.24 * v, 0.9); tone(c, o, 'sine', hz(m) * 2.01, 0, 0, 0.004, 0.06 * v, 0.45);
+  tone(c, o, 'sine', hz(m + 7), 0, 0.07, 0.004, 0.12 * v, 0.8); tone(c, o, 'triangle', hz(m + 12), 0, 0.07, 0.004, 0.04 * v, 0.4);
+  noiseHit(c, o, 0.01, 'highpass', 7000, 1, 0.01, 0.06 * v, 0.3, 3);
+}
+function bubble(c, o, m) {
+  // a water-drop "bloop": a quick upward sweep, a click and a little bell on top
+  tone(c, o, 'sine', hz(m) * 0.55, hz(m) * 1.25, 0, 0.003, 0.34, 0.07);
+  tone(c, o, 'triangle', hz(m) * 1.1, hz(m) * 2.2, 0.004, 0.003, 0.08, 0.05);
+  noiseHit(c, o, 0, 'bandpass', 3200, 2.5, 0.001, 0.22, 0.025, 21);
+  tone(c, o, 'sine', hz(m + 12), 0, 0.03, 0.003, 0.07, 0.35);
+}
+function rand(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+const RECIPES = {
+  tap: [0.1, 44100, (c, o) => tone(c, o, 'sine', 990, 880, 0, 0.003, 0.12, 0.06)],
+  // your tap: a deep soft boom
+  boom: [0.9, 44100, (c, o) => {
+    tone(c, o, 'sine', 140, 38, 0, 0.004, 0.7, 0.55); tone(c, o, 'triangle', 280, 70, 0, 0.004, 0.18, 0.25);
+    noiseHit(c, o, 0, 'lowpass', 1100, 0.8, 0.004, 0.32, 0.45, 31); noiseHit(c, o, 0, 'highpass', 4000, 1, 0.001, 0.12, 0.04, 32);
+  }],
+  // a nova: a big boom with a shimmer
+  nova: [1.6, 44100, (c, o) => {
+    tone(c, o, 'sine', 110, 30, 0, 0.004, 0.75, 0.9); noiseHit(c, o, 0, 'lowpass', 1600, 0.7, 0.004, 0.42, 0.8, 41);
+    noiseHit(c, o, 0.02, 'bandpass', 5200, 1.2, 0.02, 0.1, 0.9, 42);
+    [84, 88, 91, 96].forEach((m, i) => tone(c, o, 'sine', hz(m), 0, 0.05 + i * 0.05, 0.004, 0.05, 0.7));
+  }],
+  // a zap: an electric crackle
+  zap: [0.7, 44100, (c, o) => {
+    const r = rand(55);
+    tone(c, o, 'sawtooth', 2200, 260, 0, 0.002, 0.14, 0.22); tone(c, o, 'square', 1500, 180, 0, 0.002, 0.08, 0.18);
+    for (let k = 0; k < 9; k++) noiseHit(c, o, k * 0.03 + r() * 0.02, 'highpass', 3000 + r() * 4000, 2, 0.001, 0.18 + r() * 0.12, 0.02, 60 + k);
+  }],
+  // a shell cracks: glassy tick
+  crack: [0.5, 44100, (c, o) => {
+    noiseHit(c, o, 0, 'highpass', 6000, 1, 0.001, 0.3, 0.05, 71); tone(c, o, 'sine', 2600, 2500, 0, 0.002, 0.12, 0.25); tone(c, o, 'sine', 3900, 3800, 0.01, 0.002, 0.07, 0.2);
+  }],
+  // a vortex: a falling whoosh
+  vortex: [1.3, 44100, (c, o) => {
+    const n = noiseSrc(c, 1.25, 81), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(2600, 0); f.frequency.exponentialRampToValueAtTime(180, 1.1); envAt(g, 0, 0.08, 0.48, 1.05); n.connect(f).connect(g).connect(o); n.start(0);
+    tone(c, o, 'sine', 700, 110, 0, 0.01, 0.24, 1.0);
+  }],
+  // a cluster: four quick ticks flying off
+  cluster: [0.6, 44100, (c, o) => { [0, 0.04, 0.08, 0.12].forEach((t, i) => { tone(c, o, 'sine', 1800 - i * 200, 2600 - i * 300, t, 0.002, 0.2, 0.06); noiseHit(c, o, t, 'bandpass', 4000, 3, 0.001, 0.15, 0.02, 90 + i); }); }],
+  // a star lights up on the meter
+  star1: [1.2, 44100, (c, o) => chime(c, o, 84, 0.9)],
+  star2: [1.2, 44100, (c, o) => chime(c, o, 88, 0.9)],
+  star3: [1.2, 44100, (c, o) => chime(c, o, 91, 1)],
+  // level passed: a bright little run
+  clear: [1.6, 44100, (c, o) => { [72, 76, 79, 84].forEach((m, i) => { tone(c, o, 'triangle', hz(m), 0, i * 0.09, 0.004, 0.16, 0.5); tone(c, o, 'sine', hz(m + 12), 0, i * 0.09, 0.004, 0.06, 0.4); }); tone(c, o, 'sine', hz(88), 0, 0.4, 0.004, 0.12, 0.9); }],
+  // missed the target: two soft falling notes
+  fail: [1.2, 44100, (c, o) => { tone(c, o, 'triangle', hz(67), hz(66), 0, 0.01, 0.16, 0.45); tone(c, o, 'triangle', hz(62), hz(60), 0.28, 0.01, 0.15, 0.7); }],
+  // three stars or a perfect tap: the fanfare from Stack Attack's new best
+  win: [5.2, 44100, (c, o) => {
+    const bus = c.createGain(); bus.gain.value = 0.85; bus.connect(o);
+    const q = 0.21; snareRoll(c, bus, 0, 0.6, 0.04, 0.2);
+    const mel = [[0, 67, 0.15], [1, 67, 0.15], [2, 67, 0.15], [3, 72, 0.6], [6, 69, 0.15], [7, 71, 0.15], [8, 72, 0.6], [11, 71, 0.15], [12, 72, 1.6]];
+    for (const [b, m, d] of mel) { const t = 0.62 + b * q; brass(c, bus, m, t, d, 0.085); brass(c, bus, m - 12, t, d, 0.045); }
+    const har = [[3, [64, 60]], [8, [65, 69]], [12, [64, 67, 60]]];
+    for (const [b, ms] of har) for (const m of ms) brass(c, bus, m, 0.62 + b * q, b === 12 ? 1.6 : 0.6, 0.04);
+    for (const b of [0, 3, 6, 8, 11, 12]) timp(c, bus, 0.62 + b * q, b === 12 ? 36 : 43, b === 12 ? 0.6 : 0.35);
+    cymbal(c, bus, 0.62 + 3 * q, 0.18); cymbal(c, bus, 0.62 + 12 * q, 0.3);
+    [84, 88, 91, 96, 100].forEach((m, i) => tone(c, bus, 'sine', hz(m), 0, 0.62 + 12 * q + 0.1 + i * 0.07, 0.004, 0.08, 0.7));
+  }],
+  // neon night music: Am F C G at 96 bpm, pads, a soft arpeggio, bass and a light beat; a 20 s loop (rendered 22.5 s, the tail fades into the head)
+  music: [22.5, 32000, (c, o) => {
+    const beat = 60 / 96, bar = beat * 4;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.6; lp.connect(o);
+    const echo = c.createDelay(1), fb = c.createGain(), wet = c.createGain(); echo.delayTime.value = beat * 0.75; fb.gain.value = 0.33; wet.gain.value = 0.45;
+    echo.connect(fb).connect(echo); echo.connect(wet).connect(o);
+    const prog = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]];
+    for (let b = 0; b < 9; b++) {
+      const ch = prog[Math.floor(b / 2) % 4], t0 = b * bar;
+      if (b % 2 === 0) ch.forEach(m => {
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.022, t0 + 0.6); g.gain.setValueAtTime(0.022, t0 + bar * 2 - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + bar * 2 + 0.6); g.connect(lp);
+        for (const det of [-8, 7]) { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = hz(m); os.detune.value = det; os.connect(g); os.start(t0); os.stop(t0 + bar * 2 + 0.7); }
+      });
+      // arpeggio: 16ths up the chord, an octave above
+      const arp = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[3] + 12, ch[2] + 12, ch[1] + 12, ch[3] + 12, ch[2] + 24];
+      for (let k = 0; k < 16; k++) {
+        const t = t0 + k * beat / 4, m = arp[k % 8], g = c.createGain(), os = c.createOscillator(); os.type = 'triangle'; os.frequency.value = hz(m);
+        envAt(g, t, 0.004, k % 4 === 0 ? 0.03 : 0.018, 0.16); os.connect(g); g.connect(o); g.connect(echo); os.start(t); os.stop(t + 0.25);
+      }
+      // bass on eighths and a soft kick and hat
+      for (let k = 0; k < 8; k++) { const t = t0 + k * beat / 2; tone(c, o, 'triangle', hz(ch[0] - 12), 0, t, 0.006, k % 2 ? 0.05 : 0.08, 0.2); }
+      for (let k = 0; k < 4; k++) { const t = t0 + k * beat; tone(c, o, 'sine', 120, 42, t, 0.003, 0.16, 0.22); noiseHit(c, o, t + beat / 2, 'highpass', 8000, 1, 0.001, 0.025, 0.04, 100 + k + b * 4); }
+    }
+  }, (c, buf) => {
+    const sr = buf.sampleRate, L = Math.round(20 * sr), X = Math.round(2.5 * sr), src = buf.getChannelData(0), out = c.createBuffer(1, L, sr), d = out.getChannelData(0);
+    for (let i = 0; i < L; i++) { if (i < X) { const a = i / X; d[i] = src[i] * Math.sqrt(a) + src[L + i] * Math.sqrt(1 - a); } else d[i] = src[i]; }
+    return out;
+  }],
+};
+SCALE.forEach((m, i) => { RECIPES['pop' + i] = [0.6, 44100, (c, o) => bubble(c, o, m)]; });
+function wavBlob(buf) {
+  const d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, s * 32767, true); }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+function renderSounds() {
+  if (!OAC) return;
+  for (const [name, [dur, rate, make, post]] of Object.entries(RECIPES)) {
+    try {
+      const c = new OAC(1, Math.ceil(dur * rate), rate); make(c, c.destination);
+      const p = c.startRendering();
+      if (p && p.then) p.then(buf => {
+        if (post) buf = post(c, buf);
+        SND[name] = { buf, url: null }; try { SND[name].url = URL.createObjectURL(wavBlob(buf)); } catch (e) {}
+        if (name === 'music') startMusic();
+      }).catch(() => {});
+    } catch (e) {}
+  }
+}
+function live() { return ac && ac.state === 'running'; }
+function play(name, vol) {
+  if (!soundOn || !fxOn) return; const s = SND[name]; if (!s) return; vol = vol == null ? 1 : vol;
+  if (live()) { try { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = s.buf; g.gain.value = vol; src.connect(g).connect(master); src.start(); } catch (e) {} return; }
+  if (asleep || document.hidden) return;
+  if (s.url) { try { const a = track(new Audio(s.url)); a.volume = Math.min(1, vol); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+}
+function startMusic() {
+  if (!soundOn || !musicOn || musicHeld || asleep || !SND.music || document.hidden) return;
+  if (live()) {
+    if (musicSrc) return;
+    if (musicEl) { kill(musicEl); musicEl = null; }
+    try {
+      musicGain = ac.createGain(); musicGain.gain.setValueAtTime(0.0001, ac.currentTime); musicGain.gain.exponentialRampToValueAtTime(MUSIC_VOL, ac.currentTime + 2);
+      musicSrc = ac.createBufferSource(); musicSrc.buffer = SND.music.buf; musicSrc.loop = true; musicSrc.connect(musicGain).connect(master); musicSrc.start();
+    } catch (e) { musicSrc = null; }
+  } else if (!musicEl && SND.music.url) {
+    try { const el = track(new Audio(SND.music.url)); el.loop = true; el.volume = MUSIC_VOL; musicEl = el; const pr = el.play(); if (pr && pr.catch) pr.catch(() => { if (musicEl === el) musicEl = null; }); } catch (e) { musicEl = null; }
+  }
+}
+function stopMusic() {
+  if (musicSrc) { try { musicSrc.stop(); } catch (e) {} musicSrc = null; }
+  if (musicEl) { kill(musicEl); musicEl = null; }
+}
+// the victory theme plays on its own: the music steps aside, then comes back
+function holdMusic(sec) { musicHeld = true; stopMusic(); clearTimeout(holdMusic.t); holdMusic.t = setTimeout(() => { musicHeld = false; if (!asleep) startMusic(); }, sec * 1000); }
+function unlock() {
+  if (document.hidden) return;
+  asleep = false;
+  if (AC) {
+    try {
+      if (!ac) {
+        ac = new AC(); master = ac.createGain(); master.gain.value = 0.9;
+        const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
+        ac.onstatechange = () => { if (live() && !asleep) startMusic(); };
+      }
+      if (ac.state !== 'running') { const pr = ac.resume(); if (pr && pr.catch) pr.catch(() => {}); }
+      const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+    } catch (e) {}
+  }
+  startMusic();
+}
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
+addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && b.id !== 'snd') play('tap', 0.7); }, true);
+// leaving the page (app switch, tab hidden, browser closed) silences everything;
+// the sound comes back on the next tap, never by itself
+function hush() {
+  asleep = true; clearTimeout(holdMusic.t); musicHeld = false; stopMusic();
+  for (const a of [...ELS]) kill(a);
+  if (ac && ac.state === 'running') { try { const pr = ac.suspend(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  const ms = navigator.mediaSession; if (ms) { try { ms.metadata = null; ms.playbackState = 'none'; } catch (e) {} }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+addEventListener('pagehide', hush);
+addEventListener('blur', hush);
+addEventListener('freeze', hush);
+renderSounds();
+
+const CORE = (function () {
+var module;
+// Chain Pop core: boards, the chain reaction simulation and the solver.
+// Everything here is plain arithmetic and Math.sqrt (no trig), stepped at a fixed 60 per second,
+// so the same board and the same tap give the same chain on every phone. That is what lets
+// the daily puzzle and challenge links deal everyone the same game.
+const W = 720, H = 1200;                       // the arena, in world units
+const TAP_R = 130;                              // your one tap
+const GROW = 20, HOLD = 90, SHRINK = 22, LIFE = GROW + HOLD + SHRINK;   // a blast's life, in steps
+const KINDS = {
+  dot:     { r: 22, blast: 100, name: 'Bubble',  line: 'Pops with a small blast.' },
+  nova:    { r: 26, blast: 190, name: 'Nova',   line: 'Pops with a huge blast, twice as wide.' },
+  zap:     { r: 26, blast: 84, name: 'Zap',     line: 'Shoots lightning at the two nearest bubbles, however far away.' },
+  shell:   { r: 26, blast: 100, name: 'Shell',   line: 'Needs two different blasts: the first one cracks it.' },
+  vortex:  { r: 26, blast: 94, name: 'Vortex',  line: 'Pulls nearby bubbles into its blast.' },
+  cluster: { r: 26, blast: 76, name: 'Cluster', line: 'Bursts into four sparks that fly out and pop again.' },
+};
+const KIND_ORDER = ['dot', 'nova', 'zap', 'shell', 'vortex', 'cluster'];
+const ZAP_RANGE = 400, ZAP_DELAY = 9, ZAP_COUNT = 2;
+const VORTEX_RANGE = 300, VORTEX_PULL = 2.4;
+const SPARK_DIST = 175, SPARK_STEPS = 22, SPARK_BLAST = 74;
+const HUES = 6;                                 // decorative colours for plain bubbles
+
+function rng(seed) { let s = (seed >>> 0) % 2147483647; if (s <= 0) s += 2147483646; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+
+// ---- levels ----
+// n = bubbles in all, then how many of each special, speed in world units per step.
+// t (target fraction of the best tap found) is filled in by tools/levels.js, which also picks each seed.
+const LEVEL_SPECS = [
+  { n: 24, sp: 0.3,  k: {} },
+  { n: 26, sp: 0.32, k: {} },
+  { n: 28, sp: 0.35, k: {} },
+  { n: 26, sp: 0.36, k: { nova: 2 } },
+  { n: 28, sp: 0.38, k: { nova: 2 } },
+  { n: 30, sp: 0.4,  k: { nova: 3 } },
+  { n: 28, sp: 0.4,  k: { zap: 2 } },
+  { n: 30, sp: 0.42, k: { zap: 3, nova: 1 } },
+  { n: 32, sp: 0.45, k: { zap: 2, nova: 2 } },
+  { n: 34, sp: 0.48, k: { zap: 2, nova: 2 } },
+  { n: 30, sp: 0.48, k: { shell: 3, nova: 1 } },
+  { n: 32, sp: 0.5,  k: { shell: 4, nova: 1 } },
+  { n: 34, sp: 0.52, k: { shell: 4, zap: 2 } },
+  { n: 36, sp: 0.55, k: { shell: 5, nova: 2, zap: 1 } },
+  { n: 32, sp: 0.55, k: { vortex: 2 } },
+  { n: 32, sp: 0.58, k: { vortex: 2, shell: 2 } },
+  { n: 34, sp: 0.6,  k: { vortex: 2, nova: 2, zap: 2 } },
+  { n: 36, sp: 0.62, k: { vortex: 3, shell: 4 } },
+  { n: 34, sp: 0.62, k: { cluster: 3 } },
+  { n: 34, sp: 0.65, k: { cluster: 3, vortex: 1 } },
+  { n: 36, sp: 0.68, k: { cluster: 2, shell: 4, zap: 2 } },
+  { n: 36, sp: 0.7,  k: { nova: 3, shell: 5, vortex: 1 } },
+  { n: 38, sp: 0.72, k: { zap: 3, cluster: 2, shell: 3 } },
+  { n: 38, sp: 0.75, k: { shell: 7, nova: 2, vortex: 1 } },
+  { n: 38, sp: 0.78, k: { cluster: 3, zap: 2, vortex: 2 } },
+  { n: 40, sp: 0.8,  k: { nova: 2, zap: 2, shell: 6, cluster: 1 } },
+  { n: 42, sp: 0.82, k: { vortex: 3, shell: 6, zap: 2 } },
+  { n: 44, sp: 0.85, k: { nova: 2, cluster: 3, shell: 6, vortex: 1 } },
+  { n: 46, sp: 0.9,  k: { zap: 3, shell: 7, vortex: 2, cluster: 2 } },
+  { n: 48, sp: 0.95, k: { nova: 2, zap: 2, shell: 8, vortex: 2, cluster: 2 } },
+];
+
+// the daily puzzle: day 1 is 1 Dec 2026; a board made from the day number
+const DAY0 = Date.UTC(2026, 11, 1);
+function dayNumber(d) { d = d || new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY0) / 86400000) + 1; }
+function dailySpec(day) {
+  const r = rng(day * 2654435 + 77713);
+  const n = 30 + Math.floor(r() * 13);
+  const k = {}, pool = ['nova', 'zap', 'shell', 'vortex', 'cluster'];
+  let budget = 5 + Math.floor(r() * 6);
+  while (budget > 0) { const kind = pool[Math.floor(r() * pool.length)]; const c = kind === 'shell' ? 2 : 1; k[kind] = (k[kind] || 0) + c; budget -= c; }
+  if ((k.nova || 0) > 3) k.nova = 3;
+  return { n, sp: 0.55 + Math.round(r() * 3) / 10, k, seed: day * 7919 + 101 };
+}
+
+// ---- boards ----
+function makeBoard(spec) {
+  const r = rng(spec.seed);
+  const kinds = [];
+  for (const kd of KIND_ORDER) if (kd !== 'dot') for (let i = 0; i < (spec.k[kd] || 0); i++) kinds.push(kd);
+  while (kinds.length < spec.n) kinds.push('dot');
+  // shuffle so specials land anywhere
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
+  const B = [];
+  for (let i = 0; i < kinds.length; i++) {
+    const kd = kinds[i], rad = KINDS[kd].r;
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 400; tries++) {
+      x = rad + 10 + r() * (W - 2 * rad - 20); y = rad + 10 + r() * (H - 2 * rad - 20);
+      let ok = true; for (const b of B) { const dx = b.x - x, dy = b.y - y; if (dx * dx + dy * dy < (b.r + rad + 26) * (b.r + rad + 26)) { ok = false; break; } }
+      if (ok) break;
+    }
+    let dx = 0, dy = 0, m = 0;
+    do { dx = r() * 2 - 1; dy = r() * 2 - 1; m = dx * dx + dy * dy; } while (m < 0.05 || m > 1);
+    const sp = spec.sp * (0.75 + r() * 0.5), inv = sp / Math.sqrt(m);
+    B.push({ x, y, vx: dx * inv, vy: dy * inv, r: rad, kind: kd, hue: Math.floor(r() * HUES) });
+  }
+  return B;
+}
+
+// ---- the simulation ----
+function newWorld(board) {
+  return { b: board.map((o, i) => ({ i, x: o.x, y: o.y, vx: o.vx, vy: o.vy, r: o.r, kind: o.kind, hue: o.hue, alive: true, hit: -1, popAt: -1 })),
+    ex: [], sp: [], zq: [], step: 0, tapped: false, tapStep: -1, tapX: 0, tapY: 0, done: false, pops: 0, nid: 1, ev: null };
+}
+function cloneWorld(w) {
+  return { b: w.b.map(o => Object.assign({}, o)), ex: w.ex.map(o => Object.assign({}, o)), sp: w.sp.map(o => Object.assign({}, o)), zq: w.zq.map(o => Object.assign({}, o, { t: o.t.slice() })),
+    step: w.step, tapped: w.tapped, tapStep: w.tapStep, tapX: w.tapX, tapY: w.tapY, done: w.done, pops: w.pops, nid: w.nid, ev: null };
+}
+function blastR(e) {
+  const a = e.age;
+  if (a < GROW) { const u = 1 - a / GROW; return e.R * (1 - u * u); }
+  if (a < GROW + HOLD) return e.R;
+  const u = (a - GROW - HOLD) / SHRINK; return u >= 1 ? 0 : e.R * (1 - u * u);
+}
+function addBlast(w, x, y, R, from, vortex) {
+  const e = { id: w.nid++, x, y, R, age: 0, from, vortex: !!vortex };
+  w.ex.push(e); return e;
+}
+function tap(w, x, y) {
+  if (w.tapped || w.done) return false;
+  x = Math.max(0, Math.min(W, x)); y = Math.max(0, Math.min(H, y));
+  w.tapped = true; w.tapStep = w.step; w.tapX = x; w.tapY = y;
+  addBlast(w, x, y, TAP_R, -1, false);
+  if (w.ev) w.ev.push({ t: 'tap', x, y });
+  return true;
+}
+function pop(w, b, src) {
+  b.alive = false; b.popAt = w.step; w.pops++;
+  const K = KINDS[b.kind];
+  addBlast(w, b.x, b.y, K.blast, b.i, b.kind === 'vortex');
+  if (b.kind === 'zap') w.zq.push({ x: b.x, y: b.y, n: ZAP_DELAY, from: b.i, t: [] });
+  if (b.kind === 'cluster') {
+    // four sparks: straight out along the diagonals
+    const s = SPARK_DIST / SPARK_STEPS * 0.70710678;
+    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) w.sp.push({ x: b.x, y: b.y, vx: sx * s, vy: sy * s, n: SPARK_STEPS, from: b.i });
+  }
+  if (w.ev) w.ev.push({ t: 'pop', b, n: w.pops, kind: b.kind, src });
+}
+function hit(w, b, src) {
+  if (b.kind === 'shell') {
+    if (b.hit === -1) { b.hit = src; if (w.ev) w.ev.push({ t: 'crack', b }); return; }
+    if (b.hit === src) return;
+  }
+  pop(w, b, src);
+}
+function step(w) {
+  if (w.done) return;
+  w.step++;
+  const B = w.b;
+  // bubbles drift and bounce off the walls; they pass through each other
+  for (const b of B) {
+    if (!b.alive) continue;
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < b.r) { b.x = 2 * b.r - b.x; b.vx = -b.vx; } else if (b.x > W - b.r) { b.x = 2 * (W - b.r) - b.x; b.vx = -b.vx; }
+    if (b.y < b.r) { b.y = 2 * b.r - b.y; b.vy = -b.vy; } else if (b.y > H - b.r) { b.y = 2 * (H - b.r) - b.y; b.vy = -b.vy; }
+  }
+  // vortex blasts pull bubbles in
+  for (const e of w.ex) {
+    if (!e.vortex || e.age >= GROW + HOLD) continue;
+    for (const b of B) {
+      if (!b.alive) continue;
+      const dx = e.x - b.x, dy = e.y - b.y, d2 = dx * dx + dy * dy;
+      if (d2 > VORTEX_RANGE * VORTEX_RANGE || d2 < 1) continue;
+      const d = Math.sqrt(d2), m = Math.min(VORTEX_PULL, d) / d;
+      b.x += dx * m; b.y += dy * m;
+    }
+  }
+  // blasts age
+  for (const e of w.ex) e.age++;
+  w.ex = w.ex.filter(e => e.age < LIFE);
+  // sparks fly, then go off
+  for (const s of w.sp) {
+    s.x += s.vx; s.y += s.vy; s.n--;
+    if (s.x < 0) { s.x = -s.x; s.vx = -s.vx; } else if (s.x > W) { s.x = 2 * W - s.x; s.vx = -s.vx; }
+    if (s.y < 0) { s.y = -s.y; s.vy = -s.vy; } else if (s.y > H) { s.y = 2 * H - s.y; s.vy = -s.vy; }
+    if (s.n <= 0) { addBlast(w, s.x, s.y, SPARK_BLAST, s.from, false); if (w.ev) w.ev.push({ t: 'spark', x: s.x, y: s.y }); }
+  }
+  w.sp = w.sp.filter(s => s.n > 0);
+  // zaps strike the nearest bubbles
+  for (const z of w.zq) {
+    z.n--;
+    if (z.n > 0) continue;
+    const near = [];
+    for (const b of B) {
+      if (!b.alive) continue;
+      const dx = b.x - z.x, dy = b.y - z.y, d2 = dx * dx + dy * dy;
+      if (d2 > ZAP_RANGE * ZAP_RANGE) continue;
+      near.push([d2, b.i]);
+    }
+    near.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+    for (let k = 0; k < Math.min(ZAP_COUNT, near.length); k++) {
+      const b = B[near[k][1]]; z.t.push(b.i);
+      if (w.ev) w.ev.push({ t: 'zap', x0: z.x, y0: z.y, x1: b.x, y1: b.y, seed: w.step * 31 + b.i });
+      hit(w, b, 'z' + w.nid++);
+    }
+  }
+  w.zq = w.zq.filter(z => z.n > 0);
+  // blasts pop what they touch
+  for (let k = 0; k < w.ex.length; k++) {
+    const e = w.ex[k], R = blastR(e);
+    if (R <= 0) continue;
+    for (const b of B) {
+      if (!b.alive) continue;
+      const dx = b.x - e.x, dy = b.y - e.y, rr = R + b.r;
+      if (dx * dx + dy * dy < rr * rr) hit(w, b, e.id);
+    }
+  }
+  if (w.tapped && !w.ex.length && !w.sp.length && !w.zq.length) w.done = true;
+}
+function runToEnd(w, maxSteps) { const lim = w.step + (maxSteps || 5000); while (!w.done && w.step < lim) step(w); return w.pops; }
+
+// ---- solver: tries many taps, used offline to set the targets and the "perfect tap" ----
+function solve(board, opts) {
+  opts = opts || {};
+  const until = opts.until || 480, every = opts.every || 12, base = newWorld(board);
+  let best = { pops: -1, s: 0, x: W / 2, y: H / 2 };
+  const tryTap = (snap, x, y) => { const w = cloneWorld(snap); tap(w, x, y); const p = runToEnd(w); if (p > best.pops) best = { pops: p, s: snap.step, x: Math.round(x), y: Math.round(y) }; return p; };
+  const snaps = [];
+  const w = newWorld(board);
+  for (let s = 0; s <= until; s++) {
+    if (s % every === 0) snaps.push(cloneWorld(w));
+    step(w);
+  }
+  for (const snap of snaps) {
+    const al = snap.b.filter(b => b.alive);
+    for (const b of al) tryTap(snap, b.x, b.y);
+    // between close pairs
+    for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) {
+      const dx = al[i].x - al[j].x, dy = al[i].y - al[j].y;
+      if (dx * dx + dy * dy < (TAP_R * 1.8) * (TAP_R * 1.8)) tryTap(snap, (al[i].x + al[j].x) / 2, (al[i].y + al[j].y) / 2);
+    }
+    if (best.pops >= board.length) break;
+  }
+  // polish around the best tap
+  if (best.pops < board.length) {
+    const s0 = best.s;
+    const ws = newWorld(board); const near = [];
+    for (let s = 0; s <= s0 + 6; s++) { if (s >= s0 - 6 && s % 2 === 0) near.push(cloneWorld(ws)); step(ws); }
+    const bx = best.x, by = best.y;
+    for (const snap of near) for (let dx = -40; dx <= 40; dx += 20) for (let dy = -40; dy <= 40; dy += 20) tryTap(snap, bx + dx, by + dy);
+  }
+  return best;
+}
+
+const CORE = { W, H, TAP_R, GROW, HOLD, SHRINK, LIFE, KINDS, KIND_ORDER, HUES, ZAP_RANGE, VORTEX_RANGE, SPARK_BLAST, LEVEL_SPECS, DAY0,
+  rng, dayNumber, dailySpec, makeBoard, newWorld, cloneWorld, blastR, tap, step, runToEnd, solve };
+if (typeof module !== 'undefined') module.exports = CORE;
+
+return CORE;
+})();
+// made by tools/levels.js: for each level its seed, the best tap found [step, x, y] and the pops for 1, 2 and 3 stars
+const LEVELS = [{"seed":943561,"best":18,"tap":[132,399,319],"stars":[5,10,17]},{"seed":2312957,"best":21,"tap":[0,355,648],"stars":[6,12,20]},{"seed":331025,"best":22,"tap":[408,401,616],"stars":[6,13,21]},{"seed":234215,"best":21,"tap":[0,374,964],"stars":[6,12,20]},{"seed":556321,"best":22,"tap":[180,376,638],"stars":[7,13,21]},{"seed":354782,"best":26,"tap":[68,414,637],"stars":[8,16,25]},{"seed":257972,"best":23,"tap":[22,355,293],"stars":[7,14,22]},{"seed":475349,"best":25,"tap":[360,504,827],"stars":[8,15,24]},{"seed":64352,"best":27,"tap":[204,187,968],"stars":[9,16,25]},{"seed":177000,"best":30,"tap":[24,619,551],"stars":[10,18,28]},{"seed":918022,"best":27,"tap":[24,440,138],"stars":[9,17,26]},{"seed":192838,"best":26,"tap":[366,564,507],"stars":[9,16,24]},{"seed":96028,"best":28,"tap":[222,542,567],"stars":[10,17,26]},{"seed":313405,"best":29,"tap":[438,348,558],"stars":[10,18,27]},{"seed":111866,"best":28,"tap":[36,546,865],"stars":[10,17,26]},{"seed":119785,"best":27,"tap":[304,439,938],"stars":[10,17,25]},{"seed":1384452,"best":30,"tap":[468,69,706],"stars":[11,19,28]},{"seed":135623,"best":31,"tap":[288,220,633],"stars":[12,20,29]},{"seed":248271,"best":30,"tap":[336,636,682],"stars":[12,19,28]},{"seed":151461,"best":29,"tap":[4,382,740],"stars":[12,19,27]},{"seed":997212,"best":30,"tap":[36,215,623],"stars":[12,19,28]},{"seed":272028,"best":31,"tap":[60,100,672],"stars":[13,20,29]},{"seed":1327237,"best":34,"tap":[0,506,394],"stars":[14,22,32]},{"seed":287866,"best":31,"tap":[384,184,523],"stars":[13,20,29]},{"seed":2599823,"best":33,"tap":[432,672,695],"stars":[14,22,31]},{"seed":303704,"best":34,"tap":[468,423,1177],"stars":[15,23,32]},{"seed":1987287,"best":36,"tap":[360,217,531],"stars":[16,24,34]},{"seed":1890477,"best":41,"tap":[480,171,861],"stars":[19,28,39]},{"seed":1060564,"best":45,"tap":[0,598,592],"stars":[33,38,43]},{"seed":230651,"best":48,"tap":[372,403,255],"stars":[22,32,45]}];
+// daily puzzles from day 1 (1 Dec 2026): [best, step, x, y, star1, star2, star3]
+const DAILY = [[34,0,467,461,11,20,32],[31,192,669,322,10,19,29],[42,0,471,621,13,25,40],[36,396,66,250,11,21,34],[33,0,492,467,10,19,31],[28,12,582,608,9,17,26],[29,104,372,556,9,18,28],[40,0,33,725,12,24,38],[32,456,402,514,10,19,30],[32,0,434,212,10,19,30],[30,0,305,434,9,18,29],[40,24,180,1016,12,24,38],[38,0,443,303,12,23,36],[33,144,94,493,10,19,31],[20,120,190,520,6,11,18],[21,0,592,527,7,13,20],[39,456,496,715,12,23,37],[35,12,126,646,11,21,33],[33,132,152,118,10,19,31],[30,120,269,731,9,18,29],[40,48,575,131,12,24,38],[37,84,673,489,12,22,35],[35,240,131,620,16,24,33],[32,12,138,1069,10,19,30],[42,24,390,1110,17,27,40],[38,12,80,499,12,23,36],[36,0,192,577,11,21,34],[22,360,537,336,7,13,20],[29,420,536,487,9,18,28],[36,444,401,310,11,21,34],[38,144,375,814,16,25,36],[32,192,638,504,10,19,30],[27,108,255,812,9,16,25],[42,84,406,377,13,25,40],[36,144,124,774,11,21,34],[36,276,109,912,11,21,34],[33,240,455,1044,10,19,31],[24,204,375,704,8,15,23],[40,0,563,228,19,28,38],[36,288,529,204,11,21,34],[30,0,304,778,9,18,28],[28,180,434,834,9,17,27],[39,468,157,209,12,23,37],[36,408,176,557,11,21,34],[35,240,164,952,11,21,33],[33,24,264,296,15,22,31],[25,204,430,539,8,15,24],[40,360,359,129,13,24,38],[36,324,300,663,11,21,34],[34,48,442,614,11,20,32],[20,36,635,448,6,12,19],[37,288,659,810,12,22,35],[37,48,667,960,15,24,35],[35,240,147,593,11,21,33],[24,122,324,999,8,14,22],[42,0,359,1021,23,31,40],[39,216,369,70,12,23,37],[36,36,658,1020,11,21,34],[32,12,197,472,10,19,30],[25,444,420,1005,8,15,24],[40,96,88,1040,12,24,38],[33,168,489,634,10,19,31],[31,72,76,519,10,19,29],[29,252,406,327,9,17,27],[42,0,647,651,13,25,40],[38,60,170,1072,19,27,36],[27,168,379,169,9,16,25],[23,108,68,247,7,13,21],[23,0,182,268,7,14,22],[40,12,154,1065,17,26,38],[31,198,393,667,10,19,29],[31,0,106,690,10,19,29],[26,354,276,555,8,16,25],[42,252,631,1100,13,25,40],[33,156,655,658,10,19,31],[21,24,124,328,7,12,19],[30,324,622,150,9,18,28],[30,72,509,383,12,20,29],[37,264,114,87,12,22,35],[28,0,239,347,9,17,26],[34,348,333,1030,11,20,32],[31,12,319,320,10,19,30],[41,474,81,633,13,25,39],[38,0,304,194,20,27,36],[29,2,360,663,9,17,27],[32,252,124,449,13,21,30],[42,396,236,613,27,33,40],[40,252,665,1081,12,24,38],[36,0,522,545,11,21,34],[19,264,630,405,6,11,17],[30,84,186,451,9,18,29],[41,0,513,941,13,25,39],[35,180,327,1056,11,21,33],[22,0,528,761,7,13,20],[32,0,250,1155,10,19,30],[39,300,437,404,12,23,37],[38,0,492,1024,12,23,36],[33,84,116,909,10,19,31],[28,432,436,613,9,17,26],[28,48,227,390,9,17,27],[40,384,174,546,12,24,38],[37,452,576,457,12,22,35],[34,156,24,571,11,20,32],[26,144,487,367,8,15,24],[40,338,509,840,12,24,38],[33,384,512,731,10,19,31],[36,0,595,866,11,21,34],[30,186,323,897,9,18,28],[22,180,179,629,7,13,21],[40,24,439,107,25,31,38],[35,240,128,160,11,21,33],[33,0,497,571,10,19,31],[24,252,336,582,8,15,23],[41,48,400,329,14,25,39],[38,0,348,822,18,26,36],[30,420,230,514,9,18,28],[29,348,291,644,9,17,27],[26,276,561,961,8,16,25],[40,48,594,266,13,24,38],[37,336,121,901,12,22,35],[34,240,532,646,11,20,32],[29,84,676,399,9,18,28],[41,0,222,232,13,25,39],[33,276,323,377,10,19,31],[33,144,576,378,10,19,31],[31,0,180,418,10,19,29],[42,0,536,722,13,25,40],[39,336,529,976,12,23,37],[36,108,572,868,11,21,34],[18,444,285,976,6,11,16],[27,240,167,620,9,17,26],[38,90,490,1087,12,23,36],[37,240,593,997,12,22,35],[35,0,388,261,11,21,33],[31,480,579,899,10,19,29],[41,0,542,957,16,26,39],[34,156,106,695,11,20,32],[35,0,340,773,11,21,33],[32,120,96,1000,10,19,30],[23,180,611,281,7,14,22],[32,312,496,753,10,19,30],[36,360,237,748,11,21,34],[34,0,232,1024,11,20,32],[26,204,581,320,8,16,25],[42,24,637,123,13,25,40],[36,296,305,633,11,21,34],[35,378,463,466,11,21,33],[32,360,468,765,10,19,30],[25,312,545,396,8,15,24],[38,60,95,1026,12,23,36],[24,156,387,525,8,14,22],[33,0,577,293,10,19,31],[23,0,326,811,7,14,22],[41,72,94,343,13,25,39],[36,390,178,584,11,21,34],[35,360,284,33,11,21,33],[23,132,220,412,7,13,21],[41,372,418,105,13,25,39],[34,180,493,703,11,20,32],[36,180,445,247,11,21,34],[32,384,243,728,10,19,30],[31,420,100,724,10,19,30],[40,228,458,399,14,25,38],[37,12,585,1065,12,22,35],[29,300,614,573,9,17,27],[32,0,240,809,10,19,30],[41,0,463,293,13,25,39],[38,0,330,103,26,31,36],[32,84,177,428,10,19,30],[31,168,411,978,10,19,29],[26,456,231,759,8,16,25],[40,36,217,83,12,24,38],[36,318,384,396,11,21,34],[35,48,592,766,11,21,33],[31,408,667,700,10,19,29],[42,228,249,199,13,25,40],[32,60,179,1116,10,19,30],[34,96,285,102,11,20,32],[25,0,216,999,8,15,23],[29,348,570,321,9,18,28],[37,480,193,630,13,23,35],[36,384,376,1000,11,21,34],[27,132,396,283,9,16,25],[31,192,185,78,12,20,30],[39,192,24,585,12,23,37],[38,312,189,237,27,31,36],[31,276,435,298,10,19,29],[33,0,575,172,10,19,31],[30,384,230,513,9,18,29],[40,60,516,987,14,25,38],[37,0,366,465,12,22,35],[34,288,580,287,11,20,32],[28,96,403,890,9,17,27],[41,0,250,585,15,26,39],[38,0,683,180,12,23,36],[26,30,356,730,8,15,24],[29,0,355,568,9,17,27],[42,0,242,902,35,37,40],[35,84,191,812,11,21,33],[32,156,408,93,10,19,30],[33,48,271,873,10,19,31],[25,0,430,416,8,15,24],[41,360,150,718,13,25,39],[38,0,340,587,12,23,36],[30,24,241,801,9,18,28],[20,168,100,462,6,11,18],[29,408,37,825,13,19,27],[38,84,605,1007,16,25,36],[25,0,330,960,10,16,23],[27,12,488,820,9,16,25],[28,108,296,269,9,17,27],[40,0,42,78,12,24,38],[37,108,218,376,12,22,35],[31,360,282,348,10,19,29],[28,24,310,577,9,17,27],[39,444,365,1127,12,23,37],[39,336,570,872,15,25,37],[36,0,195,467,16,24,34],[33,420,566,757,10,19,31],[29,180,363,654,9,18,28],[38,240,570,487,12,23,36],[33,264,581,1113,10,19,31],[34,96,522,876,11,20,32],[29,12,657,745,9,18,28],[41,84,136,1099,13,25,39],[32,108,492,1072,10,19,30],[35,204,576,883,11,21,33],[29,0,299,552,9,17,27],[35,486,355,644,11,21,33],[30,192,402,1109,9,18,28],[36,408,237,1030,14,23,34],[24,444,587,842,8,14,22],[28,324,106,863,9,17,27],[40,108,664,265,12,24,38],[33,66,393,634,10,19,31],[35,372,685,332,11,21,33],[32,0,112,859,10,19,30],[42,48,470,119,13,25,40],[39,0,283,825,18,27,37],[34,72,396,1141,11,20,32],[29,432,480,815,9,17,27],[23,288,421,641,7,14,22],[40,372,471,197,12,24,38],[34,444,205,899,11,20,32],[27,6,517,427,9,16,25],[30,306,169,823,9,18,28],[36,288,553,919,11,21,34],[37,360,127,57,12,22,35],[33,0,313,896,10,19,31],[25,432,587,997,8,15,23],[29,210,549,745,9,18,28],[40,12,418,683,12,24,38],[33,480,208,570,10,19,31],[31,306,243,384,10,19,29],[28,324,184,1047,9,17,27],[35,96,96,422,11,21,33],[35,432,546,350,11,21,33],[29,276,445,754,9,17,27],[32,96,130,322,10,19,30],[22,0,425,909,7,13,21],[35,0,428,280,11,21,33],[34,36,550,604,11,20,32],[34,60,314,738,11,20,32],[27,126,299,635,9,17,26],[41,18,336,603,13,25,39],[33,420,142,747,10,19,31],[32,12,367,662,10,19,30],[25,12,130,391,8,15,23],[38,72,583,269,12,23,36],[37,12,583,464,12,22,35],[34,384,245,653,11,20,32],[31,120,237,995,10,19,29],[23,0,385,588,7,14,22],[40,0,513,868,12,24,38],[37,276,153,219,12,22,35],[29,156,325,326,9,17,27],[26,34,355,413,8,15,24],[38,312,394,237,12,23,36],[36,280,253,729,11,21,34],[34,0,374,566,11,20,32],[19,204,90,852,6,11,17],[25,144,167,775,8,15,24],[38,312,385,296,12,23,36],[34,108,549,425,11,20,32],[24,408,43,964,8,14,22],[20,84,157,524,6,12,19],[33,216,255,627,10,19,31],[37,72,531,968,12,22,35],[34,384,507,983,11,20,32],[32,300,497,710,10,19,30],[23,168,604,766,7,14,22],[33,324,405,364,10,19,31],[33,0,560,1054,10,19,31],[28,0,318,845,9,17,26],[31,180,509,839,10,19,30],[40,120,440,512,12,24,38],[26,18,155,544,8,15,24],[25,240,394,438,8,15,23],[25,432,27,254,8,15,23],[42,0,232,321,34,37,40],[37,0,472,985,12,22,35],[34,72,666,1011,11,20,32],[28,372,426,495,9,17,26],[31,228,568,724,10,19,30],[38,180,162,391,12,23,36],[37,204,567,817,12,22,35],[35,0,673,1142,16,24,33],[27,276,624,162,9,16,25],[40,228,361,607,12,24,38],[38,312,349,797,12,23,36],[30,48,440,830,9,18,28],[18,372,374,1013,6,11,16],[19,312,459,805,6,11,18],[40,216,641,681,12,24,38],[28,12,205,287,9,17,26],[33,132,470,152,10,19,31],[28,228,219,191,9,17,27],[38,12,581,78,12,23,36],[30,462,506,298,9,18,28],[36,132,99,193,11,21,34],[28,108,380,981,9,17,26],[27,444,224,277,9,17,26],[39,156,245,776,12,23,37],[28,168,138,1034,9,17,26],[28,300,195,806,9,17,26],[23,384,563,757,7,14,22],[41,216,160,605,13,25,39],[38,0,268,1085,14,24,36],[32,420,545,310,10,19,30],[25,468,387,161,8,15,23],[40,132,437,636,12,24,38],[40,36,381,249,12,24,38],[34,0,315,237,17,24,32],[32,252,622,383,10,19,30],[31,300,87,698,10,19,30],[38,60,58,233,12,23,36],[32,144,26,362,10,19,30],[26,408,535,292,8,15,24],[22,288,210,470,7,13,20],[38,12,172,609,12,23,36],[31,48,638,717,10,19,29],[34,36,538,1036,11,20,32],[33,30,244,248,10,19,31],[20,36,564,216,6,12,19],[40,192,612,1035,12,24,38],[37,456,581,599,12,22,35],[31,48,310,272,10,19,29],[29,0,198,549,9,17,27],[42,168,522,38,18,28,40],[36,132,162,783,11,21,34],[35,0,423,863,11,21,33],[22,0,292,355,7,13,20],[29,0,335,438,9,18,28],[32,96,348,576,10,19,30],[33,48,92,1011,10,19,31],[34,118,383,793,11,20,32],[27,372,598,259,9,17,26],[41,156,648,981,13,25,39],[37,0,176,994,12,22,35],[34,60,586,694,11,20,32],[32,48,285,770,10,19,30],[29,0,261,107,9,18,28],[40,0,184,259,12,24,38],[36,0,294,740,11,21,34],[34,0,587,689,11,20,32],[26,0,278,745,8,16,25],[41,180,499,598,13,25,39],[37,432,356,1076,12,22,35],[33,420,156,536,10,19,31],[29,456,169,461,9,17,27],[41,0,99,584,13,25,39],[39,276,142,338,12,23,37],[35,12,187,77,11,21,33],[19,0,422,779,6,11,17],[31,444,641,58,10,19,30],[41,354,559,834,13,25,39],[35,0,227,565,11,21,33],[35,180,339,916,11,21,33],[32,0,617,617,13,21,30],[40,96,467,396,12,24,38],[37,192,250,439,12,22,35],[31,384,343,44,10,19,29],[20,120,442,408,6,11,18],[30,60,84,992,9,18,29],[37,456,113,995,12,22,35],[36,432,134,484,11,21,34],[30,144,34,1069,9,18,28],[30,24,215,764,12,20,29],[40,462,582,1011,12,24,38],[39,0,43,515,12,23,37],[33,0,349,273,10,19,31],[33,96,383,337,10,19,31],[14,0,565,841,5,9,13],[38,0,633,749,12,23,36],[34,436,529,726,11,20,32],[27,432,260,558,9,16,25],[31,252,158,463,10,19,30],[41,0,174,754,13,25,39],[34,132,392,187,11,20,32],[34,348,114,418,11,20,32]];
+if (typeof module !== 'undefined' && module.exports) module.exports = { LEVELS, DAILY };
+
+const SITE = 'https://chainpop.stooplight.com/';
+const { W, H, TAP_R, KINDS, LEVEL_SPECS } = CORE;
+const $ = id => document.getElementById(id);
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const NEON = ['#ff4fa3', '#33e8ff', '#b4ff3a', '#a77bff', '#ffa53a', '#ffef5a'];
+const KCOL = { nova: '#ffd23f', zap: '#8ff7ff', shell: '#c7d2ff', vortex: '#c76bff', cluster: '#ff7a4d' };
+const colOf = b => b.kind === 'dot' ? NEON[b.hue] : KCOL[b.kind];
+const TRIES = 3;
+
+// ---------- state ----------
+const G = {
+  mode: 'attract',          // attract | level | daily | vs
+  level: 0, day: CORE.dayNumber(), spec: null, board: null, w: null, th: [1, 2, 3], best: 0, n: 0,
+  playing: false, ended: false, endAt: 0, acc: 0, starsLit: 0, vs: null, attractNext: 0, autoTap: null,
+};
+let progress = store.get('progress', { stars: [], best: [] });
+let shakeOn = store.get('shake', true);
+
+// ---------- canvas, layout and sprites ----------
+const cv = $('c'), ctx = cv.getContext('2d');
+let DPR = 1, VW = 0, VH = 0, S = 1, OX = 0, OY = 0, AW = 0, AH = 0;
+const SPR = {}; let bgCanvas = null;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  const top = $('hud').getBoundingClientRect().height + 28, bottom = 46;
+  S = Math.min((VW - 20) / W, (VH - top - bottom) / H); AW = W * S; AH = H * S;
+  OX = (VW - AW) / 2; OY = top + (VH - top - bottom - AH) / 2;
+  for (const k in SPR) delete SPR[k];
+  bgCanvas = null;
+}
+addEventListener('resize', resize);
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function glyph(g, kind, r, cracked) {
+  // symbols in white with a dark edge, so every kind reads by shape alone
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  const ink = () => { g.lineWidth = r * 0.22; g.strokeStyle = 'rgba(10,6,30,0.75)'; g.stroke(); g.fillStyle = '#fff'; g.fill(); };
+  if (kind === 'nova') {
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.27 : r * 0.62; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); ink();
+  } else if (kind === 'zap') {
+    const p = [[0.12, -0.66], [-0.38, 0.08], [-0.02, 0.08], [-0.14, 0.66], [0.38, -0.12], [0.02, -0.12]];
+    g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x * r, y * r) : g.moveTo(x * r, y * r)); g.closePath(); ink();
+  } else if (kind === 'vortex') {
+    g.beginPath(); for (let t = 0; t <= 1; t += 0.02) { const a = t * Math.PI * 3.4, rr = r * (0.08 + 0.55 * t); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    g.lineWidth = r * 0.36; g.strokeStyle = 'rgba(10,6,30,0.75)'; g.stroke(); g.lineWidth = r * 0.17; g.strokeStyle = '#fff'; g.stroke();
+  } else if (kind === 'cluster') {
+    for (const [x, y] of [[0, 0], [0.42, 0.42], [-0.42, 0.42], [0.42, -0.42], [-0.42, -0.42]]) { g.beginPath(); g.arc(x * r, y * r, r * (x || y ? 0.17 : 0.2), 0, 7); ink(); }
+  } else if (kind === 'shell') {
+    g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5); } g.closePath();
+    g.lineWidth = r * 0.34; g.strokeStyle = 'rgba(10,6,30,0.75)'; g.stroke(); g.lineWidth = r * 0.16; g.strokeStyle = '#fff'; g.stroke();
+    if (cracked) { g.beginPath(); g.moveTo(-r * 0.7, -r * 0.2); g.lineTo(-r * 0.15, r * 0.05); g.lineTo(r * 0.05, -r * 0.35); g.lineTo(r * 0.55, r * 0.3); g.moveTo(-r * 0.15, r * 0.05); g.lineTo(-r * 0.05, r * 0.6);
+      g.lineWidth = r * 0.2; g.strokeStyle = 'rgba(10,6,30,0.9)'; g.stroke(); g.lineWidth = r * 0.08; g.strokeStyle = '#fff'; g.stroke(); }
+  }
+  g.restore();
+}
+// a bubble sprite: soft glow, glassy body, rim and symbol. key = kind + colour (+ cracked)
+function sprite(kind, col, rpx, cracked) {
+  const key = kind + col + (cracked ? 'x' : '') + rpx.toFixed(1);
+  if (SPR[key]) return SPR[key];
+  const pad = rpx * 2.3, sz = Math.ceil(pad * 2 * DPR), c = document.createElement('canvas'); c.width = c.height = sz;
+  const g = c.getContext('2d'); g.scale(DPR, DPR); g.translate(pad, pad);
+  const r = rpx;
+  let gr = g.createRadialGradient(0, 0, r * 0.6, 0, 0, pad);
+  gr.addColorStop(0, hexA(col, 0.55)); gr.addColorStop(0.35, hexA(col, 0.22)); gr.addColorStop(1, hexA(col, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, pad, 0, 7); g.fill();
+  if (kind === 'nova') { // little rays
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = hexA(col, 0.5); g.lineWidth = r * 0.12; g.lineCap = 'round';
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15); g.lineTo(Math.cos(a) * r * (i % 2 ? 1.6 : 1.9), Math.sin(a) * r * (i % 2 ? 1.6 : 1.9)); g.stroke(); }
+    g.restore();
+  }
+  const body = () => { g.beginPath(); if (kind === 'shell') { for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08); } g.closePath(); } else g.arc(0, 0, r, 0, 7); };
+  gr = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+  if (kind === 'dot') { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.28, hexA(col, 0.95)); gr.addColorStop(1, hexA(col, 0.55)); }
+  else { gr.addColorStop(0, hexA(col, 0.9)); gr.addColorStop(0.6, hexA(col, 0.55)); gr.addColorStop(1, hexA(col, 0.35)); }
+  body(); g.fillStyle = gr; g.fill();
+  g.lineWidth = Math.max(1.2, r * (kind === 'shell' ? 0.2 : 0.1)); g.strokeStyle = kind === 'shell' && cracked ? hexA(col, 0.5) : '#ffffff'; body(); g.stroke();
+  if (kind !== 'dot') glyph(g, kind, r, cracked);
+  else { g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(-r * 0.32, -r * 0.38, r * 0.22, r * 0.14, -0.6, 0, 7); g.fill(); }
+  const o = { c, pad }; SPR[key] = o; return o;
+}
+function blastSprite(col) {
+  const key = 'b' + col; if (SPR[key]) return SPR[key];
+  const sz = 256, c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, hexA(col, 0.10)); gr.addColorStop(0.6, hexA(col, 0.18)); gr.addColorStop(0.86, hexA(col, 0.42)); gr.addColorStop(0.95, hexA(col, 0.18)); gr.addColorStop(1, hexA(col, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, sz, sz); SPR[key] = c; return c;
+}
+function makeBg() {
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(DPR, DPR);
+  g.fillStyle = '#070418'; g.fillRect(0, 0, VW, VH);
+  let gr = g.createRadialGradient(VW / 2, VH * 0.15, 10, VW / 2, VH * 0.3, Math.max(VW, VH) * 0.9);
+  gr.addColorStop(0, 'rgba(90,40,170,0.45)'); gr.addColorStop(0.5, 'rgba(30,14,80,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+  gr = g.createRadialGradient(VW * 0.8, VH * 0.95, 10, VW * 0.8, VH * 0.95, VW); gr.addColorStop(0, 'rgba(20,120,170,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+  // arena: faint grid and a neon edge
+  g.save(); rr(g, OX, OY, AW, AH, 18 * S + 6); g.clip();
+  g.fillStyle = 'rgba(12,6,34,0.55)'; g.fillRect(OX, OY, AW, AH);
+  g.strokeStyle = 'rgba(140,120,255,0.07)'; g.lineWidth = 1;
+  for (let x = 60; x < W; x += 60) { g.beginPath(); g.moveTo(OX + x * S, OY); g.lineTo(OX + x * S, OY + AH); g.stroke(); }
+  for (let y = 60; y < H; y += 60) { g.beginPath(); g.moveTo(OX, OY + y * S); g.lineTo(OX + AW, OY + y * S); g.stroke(); }
+  g.restore();
+  g.save(); g.shadowColor = 'rgba(51,232,255,0.8)'; g.shadowBlur = 14; g.strokeStyle = 'rgba(120,230,255,0.45)'; g.lineWidth = 1.5; rr(g, OX, OY, AW, AH, 18 * S + 6); g.stroke(); g.restore();
+  bgCanvas = c;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// ---------- effects ----------
+const FX = { parts: [], rings: [], bolts: [], texts: [], dust: [], shake: 0, chainPulse: 0, flash: 0 };
+let fxr = 12345; const fr = () => { fxr = (fxr * 16807) % 2147483647; return fxr / 2147483647; };
+for (let i = 0; i < 40; i++) FX.dust.push({ x: fr() * W, y: fr() * H, v: 0.1 + fr() * 0.3, s: 0.6 + fr() * 1.4, a: 0.15 + fr() * 0.35 });
+function burst(x, y, col, n, speed) {
+  if (FX.parts.length > 700) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) { const a = fr() * 6.283, v = speed * (0.35 + fr() * 0.9); FX.parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26 + fr() * 26, max: 52, col, w: 1.5 + fr() * 2.2 }); }
+}
+function ring(x, y, r0, r1, col, life) { FX.rings.push({ x, y, r0, r1, col, t: 0, life }); }
+function floatText(x, y, txt, col, size) { FX.texts.length = 0; FX.texts.push({ x, y, txt, col, size: size || 30, t: 0 }); }
+function shake(a) { if (shakeOn) FX.shake = Math.min(16, FX.shake + a); }
+
+// sound and juice for whatever the simulation did this step
+let chainSnd = 0;
+function onEvents(evs) {
+  for (const e of evs) {
+    if (e.t === 'tap') { play('boom', 0.9); ring(e.x, e.y, 10, TAP_R * 1.6, '#ffffff', 26); burst(e.x, e.y, '#ffffff', 26, 9); shake(6); FX.flash = 0.25; }
+    else if (e.t === 'pop') {
+      const b = e.b, col = colOf(b);
+      burst(b.x, b.y, col, b.kind === 'nova' ? 40 : 18, b.kind === 'nova' ? 10 : 6);
+      ring(b.x, b.y, b.r, b.r * 3.2, col, 20);
+      FX.chainPulse = 1;
+      if (G.playing) {
+        play('pop' + Math.min(11, (e.n - 1) % 12 + Math.min(4, Math.floor((e.n - 1) / 12))), 0.75);
+        if (b.kind !== 'dot') play(b.kind, 0.9);
+        shake(b.kind === 'nova' ? 9 : 2.2);
+        updateMeter();
+        if ([10, 20, 30, 40].includes(e.n)) floatText(W / 2, H * 0.32, ['', 'Nice chain!', 'Great chain!', 'Amazing!', 'Unstoppable!'][e.n / 10], '#ffffff', 46);
+      }
+      if (b.kind === 'nova') FX.flash = Math.max(FX.flash, 0.35);
+    } else if (e.t === 'crack') { burst(e.b.x, e.b.y, '#ffffff', 10, 4); if (G.playing) play('crack', 0.8); }
+    else if (e.t === 'zap') { FX.bolts.push({ x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, seed: e.seed }); }
+    else if (e.t === 'spark') { burst(e.x, e.y, KCOL.cluster, 10, 5); if (G.playing) play('pop' + (9 + (e.x | 0) % 3), 0.45); }
+  }
+}
+
+// ---------- drawing ----------
+const sx = x => OX + x * S, sy = y => OY + y * S;
+function draw(now) {
+  if (!bgCanvas) makeBg();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bgCanvas, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  let kx = 0, ky = 0;
+  if (FX.shake > 0.2) { kx = (fr() - 0.5) * FX.shake; ky = (fr() - 0.5) * FX.shake; FX.shake *= 0.86; } else FX.shake = 0;
+  ctx.translate(kx, ky);
+  const w = G.w;
+  // dust
+  for (const d of FX.dust) { d.y -= d.v; if (d.y < 0) d.y += H; ctx.fillStyle = 'rgba(200,190,255,' + d.a + ')'; ctx.fillRect(sx(d.x), sy(d.y), d.s, d.s); }
+  if (!w) return;
+  ctx.save(); rr(ctx, OX - 4, OY - 4, AW + 8, AH + 8, 18 * S + 8); ctx.clip();
+  // blasts
+  ctx.globalCompositeOperation = 'lighter';
+  for (const e of w.ex) {
+    const R = CORE.blastR(e); if (R <= 0) continue;
+    const src = e.from >= 0 ? w.b[e.from] : null, col = src ? colOf(src) : '#bfe9ff';
+    const fade = e.age < CORE.GROW + CORE.HOLD ? 1 - 0.25 * Math.max(0, e.age - CORE.GROW) / CORE.HOLD : 0.75 * R / e.R;
+    ctx.globalAlpha = fade;
+    const rp = R * S; ctx.drawImage(blastSprite(col), sx(e.x) - rp, sy(e.y) - rp, rp * 2, rp * 2);
+    ctx.globalAlpha = fade * 0.9; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(e.x), sy(e.y), rp, 0, 7); ctx.stroke();
+    if (e.vortex && e.age < CORE.GROW + CORE.HOLD) {
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = KCOL.vortex; ctx.lineWidth = 2; const rot = e.age * 0.12;
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let t = 0; t <= 1; t += 0.05) { const a = rot + k * Math.PI / 2 + t * 2.4, r2 = CORE.VORTEX_RANGE * S * (1 - t * 0.8); ctx.lineTo(sx(e.x) + Math.cos(a) * r2, sy(e.y) + Math.sin(a) * r2); } ctx.stroke(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+  // sparks in flight
+  for (const s of w.sp) { const o = sprite('dot', KCOL.cluster, 7 * S + 2); ctx.drawImage(o.c, sx(s.x) - o.pad, sy(s.y) - o.pad, o.pad * 2, o.pad * 2); }
+  ctx.globalCompositeOperation = 'source-over';
+  // bubbles
+  const tt = now / 1000;
+  for (const b of w.b) {
+    if (!b.alive) continue;
+    const pulse = 1 + Math.sin(tt * 3 + b.i * 1.7) * 0.04;
+    const o = sprite(b.kind, colOf(b), b.r * S, b.kind === 'shell' && b.hit !== -1), pp = o.pad * pulse;
+    ctx.drawImage(o.c, sx(b.x) - pp, sy(b.y) - pp, pp * 2, pp * 2);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  // zap bolts
+  for (const z of FX.bolts) {
+    z.t++; const a = 1 - z.t / 16; if (a <= 0) continue;
+    let s = z.seed + (z.t >> 1) * 977; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const pts = []; const dx = z.x1 - z.x0, dy = z.y1 - z.y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    for (let i = 0; i <= 9; i++) { const t = i / 9, off = i === 0 || i === 9 ? 0 : (r() - 0.5) * Math.min(60, len * 0.25); pts.push([sx(z.x0 + dx * t + nx * off), sy(z.y0 + dy * t + ny * off)]); }
+    for (const [lw, al, col] of [[7, 0.25, KCOL.zap], [2.2, 0.95, '#ffffff']]) {
+      ctx.globalAlpha = a * al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    }
+  }
+  FX.bolts = FX.bolts.filter(z => z.t < 16);
+  // shock rings
+  for (const g of FX.rings) {
+    g.t++; const u = g.t / g.life; if (u >= 1) continue;
+    ctx.globalAlpha = (1 - u) * 0.8; ctx.strokeStyle = g.col; ctx.lineWidth = 3 * (1 - u) + 0.5;
+    ctx.beginPath(); ctx.arc(sx(g.x), sy(g.y), (g.r0 + (g.r1 - g.r0) * (1 - (1 - u) * (1 - u))) * S, 0, 7); ctx.stroke();
+  }
+  FX.rings = FX.rings.filter(g => g.t < g.life);
+  // particles
+  ctx.lineCap = 'round';
+  for (const p of FX.parts) {
+    p.px = p.x; p.py = p.y; p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93; p.life--;
+    ctx.globalAlpha = Math.min(1, p.life / 20); ctx.strokeStyle = p.col; ctx.lineWidth = p.w;
+    ctx.beginPath(); ctx.moveTo(sx(p.px) - p.vx * S * 1.5, sy(p.py) - p.vy * S * 1.5); ctx.lineTo(sx(p.x), sy(p.y)); ctx.stroke();
+  }
+  FX.parts = FX.parts.filter(p => p.life > 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  // aim ring while holding
+  if (aim && G.playing && !w.tapped) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const R = TAP_R * S;
+    ctx.globalAlpha = 0.18 + 0.08 * Math.sin(tt * 10); ctx.drawImage(blastSprite('#bfe9ff'), sx(aim.x) - R, sy(aim.y) - R, R * 2, R * 2);
+    ctx.globalAlpha = 0.9; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -tt * 30; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(aim.x), sy(aim.y), R, 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+  // chain counter
+  if (w.tapped && G.mode !== 'attract') {
+    FX.chainPulse *= 0.85;
+    const sc = 1 + FX.chainPulse * 0.35;
+    ctx.save(); ctx.translate(sx(W / 2), sy(H * 0.14)); ctx.scale(sc, sc);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '400 ' + Math.round(54 * Math.max(0.8, S * 1.6)) + 'px Bungee, "Arial Black", sans-serif';
+    ctx.shadowColor = 'rgba(255,79,163,0.9)'; ctx.shadowBlur = 22; ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.92;
+    ctx.fillText(String(w.pops), 0, 0);
+    ctx.shadowBlur = 0; ctx.font = '900 13px Nunito, sans-serif'; ctx.fillStyle = 'rgba(230,220,255,0.85)'; ctx.fillText('CHAIN', 0, 36 * Math.max(0.8, S * 1.6) * 0.75);
+    ctx.restore();
+  }
+  // floating words
+  for (const t of FX.texts) {
+    t.t++; const u = t.t / 70; if (u >= 1) continue;
+    ctx.save(); ctx.globalAlpha = u < 0.15 ? u / 0.15 : 1 - Math.max(0, (u - 0.6) / 0.4); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const sc = u < 0.15 ? 0.6 + u / 0.15 * 0.5 : 1.1 - Math.min(0.1, (u - 0.15)); ctx.translate(sx(t.x), sy(t.y) - u * 30); ctx.scale(sc, sc);
+    ctx.font = '400 ' + Math.round(t.size * Math.max(0.6, S * 1.25)) + 'px Bungee, "Arial Black", sans-serif'; ctx.shadowColor = 'rgba(51,232,255,0.95)'; ctx.shadowBlur = 18; ctx.fillStyle = t.col; ctx.fillText(t.txt, 0, 0); ctx.restore();
+  }
+  FX.texts = FX.texts.filter(t => t.t < 70);
+  ctx.restore();
+  if (FX.flash > 0.01) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(255,255,255,' + FX.flash * 0.35 + ')'; ctx.fillRect(0, 0, cv.width, cv.height); FX.flash *= 0.82; }
+}
+
+// ---------- the loop ----------
+let last = performance.now(), paused = false;
+function anySheet() { return ['titleSheet', 'levelsSheet', 'introSheet', 'resultSheet', 'aboutSheet'].some(id => !$(id).hidden); }
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1;
+  const w = G.w;
+  if (w && !document.hidden) {
+    const run = G.mode === 'attract' || (G.playing && (!anySheet() || w.tapped));
+    if (run) {
+      G.acc += dt * 60; let n = 0;
+      while (G.acc >= 1 && n < 6) {
+        G.acc -= 1; n++;
+        w.ev = []; CORE.step(w);
+        if (G.autoTap && G.playing && !w.tapped && w.step >= G.autoTap[0]) CORE.tap(w, G.autoTap[1], G.autoTap[2]);
+        if (G.mode === 'attract' && !w.tapped && w.step === G.attractTap) CORE.tap(w, G.attractXY[0], G.attractXY[1]);
+        onEvents(w.ev); w.ev = null;
+      }
+      if (G.acc > 3) G.acc = 0;
+    }
+    if (G.playing && w.done && !G.ended && G.mode !== 'tut') { G.ended = true; G.endAt = now + 900; }
+    if (G.ended && G.endAt && now >= G.endAt) { G.endAt = 0; finish(); }
+    if (G.mode === 'attract' && w.done) { if (!G.attractNext) G.attractNext = now + 1200; else if (now > G.attractNext) newAttract(); }
+  }
+  if (tut.on) tutTick(now);
+  draw(now);
+}
+
+// ---------- input: hold to aim, let go to tap ----------
+let aim = null;
+function toWorld(e) { return { x: (e.clientX - OX) / S, y: (e.clientY - OY) / S }; }
+cv.addEventListener('pointerdown', e => {
+  if (!G.playing || !G.w || G.w.tapped || anySheet() || (tut.on && tut.phase !== 'try')) return;
+  aim = toWorld(e); if (tut.on) tutFinger(null); hideHint(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+});
+cv.addEventListener('pointermove', e => { if (aim && !(tut.on && tut.phase !== 'try')) aim = toWorld(e); });
+cv.addEventListener('pointerup', e => {
+  if (!aim || (tut.on && tut.phase !== 'try')) return; const p = toWorld(e); aim = null;
+  if (!G.playing || !G.w || G.w.tapped || anySheet()) return;
+  G.w.ev = []; CORE.tap(G.w, p.x, p.y); onEvents(G.w.ev); G.w.ev = null; $('lvSub').textContent = '0 popped';
+});
+cv.addEventListener('pointercancel', () => { aim = null; });
+
+// ---------- HUD ----------
+function setMeter() {
+  const m = $('meter'); m.querySelectorAll('.tick').forEach(t => t.remove());
+  const top = G.th[2];
+  G.th.forEach((v, i) => {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.left = (v / top * 100) + '%'; t.innerHTML = STAR + '<i>' + v + '</i>';
+    if (i === 2) t.style.left = 'calc(100% - 4px)';
+    m.appendChild(t);
+  });
+  $('fill').style.width = '0';
+  G.starsLit = 0;
+}
+function updateMeter() {
+  const p = G.w.pops; $('fill').style.width = Math.min(100, p / G.th[2] * 100) + '%';
+  $('lvSub').textContent = p + ' popped' + (G.best && p >= G.best ? ', perfect!' : '');
+  const lit = G.th.filter(v => p >= v).length;
+  if (lit > G.starsLit) {
+    const ticks = $('meter').querySelectorAll('.tick');
+    for (let i = G.starsLit; i < lit; i++) ticks[i].classList.add('on');
+    play('star' + lit, 0.8); G.starsLit = lit;
+  }
+}
+let hintT = 0;
+function showHint(txt) { $('hint').textContent = txt; $('hint').hidden = false; $('hint').style.opacity = ''; }
+function hideHint() { $('hint').hidden = true; }
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.hidden = true, 300); }, 2200); }
+function sheet(id) { for (const s of ['titleSheet', 'levelsSheet', 'introSheet', 'resultSheet', 'aboutSheet']) $(s).hidden = s !== id; }
+
+// ---------- starting a board ----------
+function levelSpec(i) { return Object.assign({ seed: LEVELS[i].seed }, LEVEL_SPECS[i]); }
+function dailyInfo(day) {
+  const spec = CORE.dailySpec(day), d = DAILY[day - 1];
+  if (d) return { spec, best: d[0], tap: [d[1], d[2], d[3]], th: [d[4], d[5], d[6]] };
+  const n = spec.n; return { spec, best: 0, tap: null, th: [Math.ceil(n * 0.35), Math.ceil(n * 0.55), Math.ceil(n * 0.75)] };
+}
+function begin(mode, arg, vs) {
+  G.mode = mode; G.vs = vs || null;
+  if (mode === 'level') { G.level = arg; G.spec = levelSpec(arg); G.th = LEVELS[arg].stars.slice(); G.best = LEVELS[arg].best; G.autoTap = AUTO ? LEVELS[arg].tap : null; }
+  else { G.dayPlayed = arg; const d = dailyInfo(arg); G.spec = d.spec; G.th = d.th; G.best = d.best; G.autoTap = AUTO ? d.tap : null; }
+  G.board = CORE.makeBoard(G.spec); G.n = G.board.length;
+  G.w = CORE.newWorld(G.board); G.acc = 0; G.playing = true; G.ended = false; G.endAt = 0;
+  FX.parts = []; FX.rings = []; FX.bolts = []; FX.texts = [];
+  $('hud').style.visibility = 'visible';
+  $('lvLabel').textContent = mode === 'level' ? 'Level ' + (arg + 1) : 'Daily Pop #' + arg;
+  $('lvSub').textContent = 'Pop ' + G.th[0] + ' of ' + G.n + ' for a star';
+  setMeter();
+  showHint(mode === 'level' && arg === 0 ? 'Hold to aim, let go where bubbles bunch up.' : vs ? 'Beat ' + vs.name + "'s " + vs.pops + ' with one tap' : 'One tap. Hold to aim, let go to pop.');
+  sheet(null);
+  // a new kind of bubble gets a short hello first
+  if (mode === 'level') {
+    const k = Object.keys(LEVEL_SPECS[arg].k).find(kd => !LEVEL_SPECS.slice(0, arg).some(s => s.k[kd]));
+    const seen = store.get('seen', []);
+    if (k && !seen.includes(k)) { seen.push(k); store.set('seen', seen); showIntro(k); }
+  }
+}
+function showIntro(kind) {
+  $('introEyebrow').textContent = 'New bubble'; $('introTitle').textContent = KINDS[kind].name; $('introLine').textContent = KINDS[kind].line;
+  const c = $('introIcon'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  const o = sprite(kind, KCOL[kind], 34, false); g.drawImage(o.c, 96 - 80, 96 - 80, 160, 160);
+  sheet('introSheet');
+}
+$('introGo').onclick = () => { sheet(null); G.acc = 0; };
+
+// ---------- the end of a chain ----------
+function starsFor(p) { return G.th.filter(v => p >= v).length; }
+function finish() {
+  G.playing = false; const p = G.w.pops, st = starsFor(p), perfect = G.best > 0 && p >= G.best, all = p >= G.n;
+  let line = '', badge = '';
+  if (all) badge = 'Every bubble popped!'; else if (perfect) badge = p > G.best ? 'Better than our best tap!' : 'Perfect tap!';
+  if (G.mode === 'level') {
+    const i = G.level; progress.stars[i] = Math.max(progress.stars[i] || 0, st); progress.best[i] = Math.max(progress.best[i] || 0, p); store.set('progress', progress);
+    if (!st) line = 'You needed ' + G.th[0] + ' for a star. Watch where they bunch up and try again.';
+    else if (st < 3) line = 'Pop ' + G.th[st] + ' for ' + (st + 1) + ' stars.';
+    else line = i < LEVELS.length - 1 ? 'Three stars. On to the next one.' : 'Three stars on the last level. You beat Chain Pop!';
+  } else if (G.mode === 'daily' && !G.vs) {
+    const day = G.dayPlayed, rec = dailyRec(day);
+    if (!rec.tries) bumpStreak(day);
+    rec.tries++; rec.best = Math.max(rec.best, p); rec.stars = Math.max(rec.stars, st); store.set('daily', rec);
+    line = rec.tries >= TRIES ? 'That was your last try today. Daily Pop #' + (day + 1) + ' comes out tomorrow.' : st < 3 ? 'Pop ' + G.th[st] + ' for ' + (st + 1) + ' stars.' : 'Three stars. Try for a bigger chain or share it.';
+  }
+  if (st === 3 || perfect) { play('win', 0.8); holdMusic(5.5); } else if (st) play('clear', 0.8); else play('fail', 0.8);
+  showResult(p, st, line, badge);
+}
+function dailyRec(day) { const r = store.get('daily', null); return r && r.day === day ? r : { day, tries: 0, best: 0, stars: 0 }; }
+function bumpStreak(day) {
+  const s = store.get('streak', { last: 0, count: 0, max: 0 });
+  if (s.last === day) return; s.count = s.last === day - 1 ? s.count + 1 : 1; s.last = day; s.max = Math.max(s.max, s.count); store.set('streak', s);
+}
+function streakNow() { const s = store.get('streak', { last: 0, count: 0 }); return s.last >= G.day - 1 ? s.count : 0; }
+function showResult(p, st, line, badge) {
+  $('resEyebrow').textContent = G.mode === 'level' ? 'Level ' + (G.level + 1) : 'Daily Pop #' + G.dayPlayed;
+  $('resStars').innerHTML = [0, 1, 2].map(i => STAR.replace('<svg', '<svg class="' + (i < st ? 'on' : '') + '" style="animation-delay:' + (0.15 + i * 0.25) + 's"')).join('');
+  $('resBadge').innerHTML = badge ? '<span class="badge">' + badge + '</span>' : '';
+  $('resTitle').innerHTML = p + '<small>of ' + G.n + ' popped</small>';
+  $('resLine').textContent = line;
+  $('nameBox').hidden = true; $('shareNote').hidden = true; $('linkBox').hidden = true;
+  // challenge result
+  const vs = G.vs;
+  $('vsResult').hidden = !vs;
+  if (vs) {
+    $('vsMePops').textContent = p; $('vsThemPops').textContent = vs.pops; $('vsThemName').textContent = vs.name;
+    const me = p > vs.pops, them = vs.pops > p;
+    $('vsMe').classList.toggle('win', me); $('vsThem').classList.toggle('win', them);
+    $('vsMeTag').textContent = me ? 'Winner' : p === vs.pops ? 'Tie' : ''; $('vsThemTag').textContent = them ? 'Winner' : p === vs.pops ? 'Tie' : '';
+    $('resLine').textContent = me ? 'You beat ' + vs.name + '! Send them your board back.' : them ? vs.name + ' wins this one. Try again?' : 'A tie! Try once more to break it.';
+  }
+  const dbx = $('dailyBox'); dbx.hidden = G.mode !== 'daily' || !!vs;
+  const main = $('resMain'), alt = $('resAlt'), share = $('resShare');
+  if (G.mode === 'daily' && !vs) {
+    const rec = dailyRec(G.dayPlayed), left = TRIES - rec.tries;
+    $('dbBest').textContent = rec.best; $('dbTries').textContent = left; $('dbStreak').textContent = streakNow();
+    main.textContent = 'Share result'; main.onclick = shareDaily;
+    alt.textContent = left > 0 ? 'Try again' : 'Levels'; alt.onclick = () => left > 0 ? begin('daily', G.dayPlayed) : startLevels();
+    share.textContent = 'Challenge a friend';
+  } else if (G.mode === 'level') {
+    const next = G.level + 1;
+    if (vs) { main.textContent = 'Try again'; main.onclick = () => begin('level', G.level, vs); alt.textContent = next < LEVELS.length && unlocked(next) ? 'Next level' : 'Levels'; alt.onclick = () => (next < LEVELS.length && unlocked(next)) ? begin('level', next) : openLevels(); }
+    else if (st && next < LEVELS.length) { main.textContent = 'Next level'; main.onclick = () => begin('level', next); alt.textContent = 'Try again'; alt.onclick = () => begin('level', G.level); }
+    else { main.textContent = 'Try again'; main.onclick = () => begin('level', G.level); alt.textContent = 'Levels'; alt.onclick = openLevels; }
+    share.textContent = vs ? 'Send it back' : 'Challenge a friend';
+  } else { // daily board from a friend's link
+    main.textContent = 'Try again'; main.onclick = () => begin('daily', G.dayPlayed, vs); alt.textContent = 'Daily Pop'; alt.onclick = startDaily;
+    share.textContent = 'Send it back';
+  }
+  share.onclick = challenge;
+  sheet('resultSheet');
+}
+
+// ---------- sharing ----------
+G.lastPops = 0;
+function modeCode() { return G.mode === 'level' ? 'L' + (G.level + 1) : 'D' + G.dayPlayed; }
+function boardName() { return G.mode === 'level' ? 'Level ' + (G.level + 1) : 'Daily Pop #' + G.dayPlayed; }
+function challengeUrl(name) { return SITE + '#vs=' + encodeURIComponent(name) + '~' + G.w.pops + '~' + modeCode(); }
+function shareText(text, url, title) {
+  if (navigator.share) navigator.share({ title, text, url }).then(() => note('Sent!'), e => { if (!e || e.name !== 'AbortError') copyLink(text + ' ' + url); });
+  else copyLink(text + ' ' + url);
+}
+function copyLink(t) {
+  const box = $('linkBox'); box.value = t; box.hidden = false;
+  const ok = () => note('Copied. Paste it in a message.'), fail = () => { box.focus(); box.select(); note('Copy this and send it.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fail); else fail();
+}
+function note(t) { const n = $('shareNote'); n.textContent = t; n.hidden = false; }
+function challenge() {
+  const name = store.get('name', '');
+  if (!name) { $('nameBox').hidden = false; $('nameIn').focus(); return; }
+  const url = challengeUrl(name);
+  shareText('I popped ' + G.w.pops + ' bubbles with one tap on Chain Pop (' + boardName() + '). Can you beat it?', url, 'Chain Pop challenge');
+}
+$('nameGo').onclick = () => { const v = $('nameIn').value.trim().slice(0, 14); if (!v) { $('nameIn').focus(); return; } store.set('name', v); $('tName').value = v; $('nameBox').hidden = true; challenge(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('nameGo').click(); });
+function shareDaily() {
+  const rec = dailyRec(G.dayPlayed), cells = 10, on = Math.round(rec.best / G.n * cells);
+  const stars = '★'.repeat(rec.stars) + '☆'.repeat(3 - rec.stars);
+  const txt = 'Chain Pop Daily #' + G.dayPlayed + '\n💥 ' + rec.best + ' of ' + G.n + ' popped ' + stars + '\n' + '●'.repeat(on) + '○'.repeat(cells - on) + '\nStreak ' + streakNow() + '\n';
+  shareText(txt, SITE, 'Chain Pop Daily');
+}
+
+// ---------- menus ----------
+function unlocked(i) { return i === 0 || (progress.stars[i - 1] || 0) > 0 || (progress.stars[i] || 0) > 0; }
+function nextLevel() { for (let i = 0; i < LEVELS.length; i++) if (!(progress.stars[i] > 0)) return i; return LEVELS.length - 1; }
+function totalStars() { return progress.stars.reduce((a, b) => a + (b || 0), 0); }
+function openTitle() {
+  G.playing = false; G.vs = null; aim = null; hideHint();
+  if (G.mode !== 'attract') newAttract();
+  $('playSub').textContent = 'Level ' + (nextLevel() + 1);
+  const rec = dailyRec(G.day), sk = streakNow();
+  $('dailySub').textContent = '#' + G.day + (rec.tries ? ' · best ' + rec.best : '') + (sk ? ' · streak ' + sk : '');
+  $('starsSub').textContent = totalStars() + ' of ' + LEVELS.length * 3 + ' stars';
+  $('vsIntro').hidden = true; G.vsPending = null; $('playBtn').firstChild.textContent = 'Play';
+  sheet('titleSheet');
+}
+function openLevels() {
+  const g = $('grid'); g.innerHTML = ''; const cur = nextLevel();
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'), un = unlocked(i), st = progress.stars[i] || 0;
+    b.className = 'lv' + (un ? '' : ' locked') + (i === cur ? ' cur' : '');
+    b.innerHTML = un ? (i + 1) + '<span class="' + (st ? '' : 'none') + '">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span>' : LOCK;
+    b.setAttribute('aria-label', 'Level ' + (i + 1) + (un ? ', ' + st + ' stars' : ', locked'));
+    b.onclick = () => { if (un) withTut(() => begin('level', i)); else toast('Get a star on level ' + i + ' to open this one.'); };
+    g.appendChild(b);
+  });
+  $('levelsStars').textContent = totalStars() + ' of ' + LEVELS.length * 3 + ' stars';
+  sheet('levelsSheet');
+}
+function startLevels() { begin('level', nextLevel()); }
+function startDaily() {
+  const rec = dailyRec(G.day);
+  if (rec.tries >= TRIES) {
+    G.mode = 'daily'; G.dayPlayed = G.day; const d = dailyInfo(G.day); G.spec = d.spec; G.th = d.th; G.best = d.best; G.n = d.spec.n;
+    G.w = G.w || CORE.newWorld(CORE.makeBoard(d.spec)); G.vs = null;
+    showResult(rec.best, rec.stars, 'You have used your 3 tries today. Daily Pop #' + (G.day + 1) + ' comes out tomorrow.', '');
+    $('resTitle').innerHTML = rec.best + '<small>of ' + G.n + ' popped, your best today</small>';
+    $('resShare').onclick = shareDaily; $('resShare').textContent = 'Share result'; $('resMain').textContent = 'Play levels'; $('resMain').onclick = startLevels;
+    $('resAlt').textContent = 'Menu'; $('resAlt').onclick = openTitle;
+    return;
+  }
+  begin('daily', G.day);
+}
+$('playBtn').onclick = () => { if (G.vsPending) { const v = G.vsPending; G.vsPending = null; withTut(() => begin(v.mode, v.arg, v)); } else withTut(startLevels); };
+$('dailyBtn').onclick = () => withTut(startDaily);
+$('levelsBtn').onclick = openLevels;
+$('levelsBack').onclick = openTitle;
+$('homeBtn').onclick = () => { if (G.playing && G.w && G.w.tapped) return; openTitle(); };
+$('resMenu').onclick = openTitle;
+let aboutFrom = null;
+$('aboutBtn').onclick = () => { aboutFrom = 'titleSheet'; openAbout(); };
+function openAbout() {
+  $('tName').value = store.get('name', ''); $('tFx').checked = fxOn; $('tMusic').checked = musicOn; $('tShake').checked = shakeOn;
+  const lg = $('legend'); if (!lg.childElementCount) for (const k of CORE.KIND_ORDER) {
+    const d = document.createElement('div'), c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d');
+    const o = sprite(k, k === 'dot' ? NEON[1] : KCOL[k], 15, false); g.drawImage(o.c, 40 - 36, 40 - 36, 72, 72);
+    const t = document.createElement('span'); t.innerHTML = '<b>' + KINDS[k].name + '</b><br>' + KINDS[k].line;
+    d.appendChild(c); d.appendChild(t); lg.appendChild(d);
+  }
+  sheet('aboutSheet');
+}
+$('tutBtn').onclick = () => { aboutFrom = null; startTut(openTitle); };
+$('aboutDone').onclick = () => { if (aboutFrom) sheet(aboutFrom); else sheet(null); aboutFrom = null; };
+$('tName').addEventListener('change', () => store.set('name', $('tName').value.trim().slice(0, 14)));
+$('tFx').onchange = () => { fxOn = $('tFx').checked; store.set('fx', fxOn); };
+$('tMusic').onchange = () => { musicOn = $('tMusic').checked; store.set('music', musicOn); if (musicOn) startMusic(); else stopMusic(); };
+$('tShake').onchange = () => { shakeOn = $('tShake').checked; store.set('shake', shakeOn); };
+const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function sndIcon() { $('snd').innerHTML = soundOn ? ICON_ON : ICON_OFF; $('snd').setAttribute('aria-pressed', String(soundOn)); }
+$('snd').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); sndIcon(); if (soundOn) { unlock(); startMusic(); } else stopMusic(); };
+sndIcon();
+
+// the title screen plays a board by itself behind the menu
+function newAttract() {
+  const r = CORE.rng((Date.now() & 0xffff) + 7);
+  const spec = { n: 34, sp: 1.0, k: { nova: 2, zap: 2, shell: 3, vortex: 1, cluster: 2 }, seed: Math.floor(r() * 1e9) + 1 };
+  G.mode = 'attract'; G.board = CORE.makeBoard(spec); G.n = G.board.length; G.w = CORE.newWorld(G.board); G.acc = 0; G.attractNext = 0;
+  // tap the bubble with the most neighbours, a few seconds in
+  G.attractTap = 150; const pr = CORE.cloneWorld(G.w); for (let i = 0; i < 150; i++) CORE.step(pr);
+  let bestB = pr.b[0], bestN = -1;
+  for (const b of pr.b) { let n = 0; for (const o of pr.b) { const dx = o.x - b.x, dy = o.y - b.y; if (dx * dx + dy * dy < 200 * 200) n++; } if (n > bestN) { bestN = n; bestB = b; } }
+  G.attractXY = [bestB.x, bestB.y];
+  $('hud').style.visibility = 'hidden';
+}
+
+// ---------- the tutorial: a still board, a finger that shows the tap, then your turn ----------
+const TUT_BOARD = [[360,600,0],[300,560,1],[420,560,2],[300,640,3],[420,640,4],[360,520,5],[360,680,0],[230,480,2],[160,400,3],[120,300,4],[150,200,5],[490,720,4],[560,800,5],[600,900,0],[560,1000,1],[475,490,1],[545,415,2],[595,345,3],[230,720,3],[180,800,4]];
+const TUT_AT = { x: 360, y: 600 };
+const tut = { on: false, phase: '', t0: 0, then: null, said: '' };
+function tutWorld() { return CORE.newWorld(TUT_BOARD.map(([x, y, hue]) => ({ x, y, vx: 0, vy: 0, r: KINDS.dot.r, kind: 'dot', hue }))); }
+function withTut(fn) { if (!AUTO && !store.get('tut', false)) startTut(fn); else fn(); }
+function tutSay(step, html) { if (tut.said === html) return; tut.said = html; $('tutText').innerHTML = '<small>How to play · ' + step + ' of 3</small>' + html; }
+function tutFinger(x, y, pressed, alpha) {
+  const f = $('finger'); if (x == null) { f.hidden = true; return; }
+  f.hidden = false; f.style.opacity = alpha == null ? 1 : alpha;
+  f.style.transform = 'translate(' + (x - 22) + 'px,' + (y - 6) + 'px) scale(' + (pressed ? 0.88 : 1) + ')';
+}
+function startTut(then) {
+  tut.on = true; tut.then = then || startLevels; tut.phase = 'demo'; tut.t0 = performance.now(); tut.said = '';
+  G.mode = 'tut'; G.vs = null; G.w = tutWorld(); G.n = G.w.b.length; G.acc = 0; G.autoTap = null;
+  G.playing = true; G.ended = false; G.endAt = 0; G.th = [999, 999, 999]; G.best = 0; aim = null;
+  FX.parts = []; FX.rings = []; FX.bolts = []; FX.texts = [];
+  setMeter(); $('hud').style.visibility = 'hidden'; hideHint(); sheet(null); $('tut').hidden = false;
+  tutSay(1, 'Watch. <b>One tap</b> sets off a chain.');
+}
+function endTut() {
+  if (!tut.on) return;
+  store.set('tut', true); tut.on = false; tut.phase = ''; $('tut').hidden = true; tutFinger(null); aim = null; G.playing = false;
+  const f = tut.then; tut.then = null; f();
+}
+$('tutSkip').onclick = endTut;
+function tutTick(now) {
+  const w = G.w, e = now - tut.t0, ease = u => u < 0 ? 0 : u > 1 ? 1 : 1 - (1 - u) * (1 - u) * (1 - u);
+  const start = { x: TUT_AT.x + 70, y: TUT_AT.y + 60 };
+  if (tut.phase === 'demo') {
+    if (e < 900) {   // the finger slides in from below
+      const u = ease(e / 900); tutFinger(sx(start.x), VH + 60 + (sy(start.y) - VH - 60) * u, false, Math.min(1, e / 300));
+    } else if (e < 3000) {   // press and hold: the ring shows the blast, drifting onto the bunch
+      const u = ease((e - 1100) / 1100);
+      aim = { x: start.x + (TUT_AT.x - start.x) * u, y: start.y + (TUT_AT.y - start.y) * u };
+      tutFinger(sx(aim.x), sy(aim.y), true);
+      if (e < 2100) tutSay(1, 'Hold your finger down. The ring shows how far your blast reaches.');
+      else tutSay(1, 'Let go where the bubbles <b>bunch up</b>.');
+    } else {   // let go
+      aim = null; w.ev = []; CORE.tap(w, TUT_AT.x, TUT_AT.y); onEvents(w.ev); w.ev = null;
+      tut.phase = 'chain'; tut.t0 = now;
+      tutSay(2, 'Every bubble the blast touches <b>pops and blasts too</b>. That makes the chain.');
+    }
+  } else if (tut.phase === 'chain') {
+    tutFinger(sx(TUT_AT.x), sy(TUT_AT.y) + 30 + Math.min(1, e / 500) * 60, false, Math.max(0, 1 - e / 500));
+    if (w.done && e > 900) {
+      tut.phase = 'colors'; tut.t0 = now; G.w = tutWorld(); G.acc = 0; tutFinger(null);
+      tutSay(2, "<b>Colors don't need to match.</b> Any bubble a blast touches pops, whatever its color.");
+    }
+  } else if (tut.phase === 'colors') {
+    if (e > 2600) { tut.phase = 'try'; tut.t0 = now; tutSay(3, 'Your turn. Hold, then <b>let go</b> where they bunch up.'); }
+  } else if (tut.phase === 'try') {
+    if (!w.tapped && !aim) { const b = Math.abs(Math.sin(e / 450)); tutFinger(sx(TUT_AT.x), sy(TUT_AT.y) + b * 16, b < 0.15, 0.75); }
+    else if (w.tapped) { tutFinger(null); tut.phase = 'tried'; tut.t0 = now; }
+  } else if (tut.phase === 'tried') {
+    if (w.done && e > 900) {
+      tut.phase = 'end'; tut.t0 = now;
+      tutSay(3, (w.pops >= G.n - 1 ? 'Perfect chain! ' : w.pops > 5 ? 'Nice chain! ' : '') + 'In the real levels the bubbles drift, so <b>pick your moment</b>.');
+      if (w.pops <= 5) { tutSay(3, 'Try tapping right in the middle of the bunch.'); tut.phase = 'retry'; }
+      else play('clear', 0.8);
+    }
+  } else if (tut.phase === 'retry') {
+    if (e > 1800) { tut.phase = 'try'; tut.t0 = now; G.w = tutWorld(); G.acc = 0; tutSay(3, 'Your turn. Hold, then <b>let go</b> where they bunch up.'); }
+  } else if (tut.phase === 'end') {
+    if (e > 2600) endTut();
+  }
+}
+
+// ---------- links: #vs=NAME~POPS~L12 or ~D3, and #auto for recording ----------
+const AUTO = /(^|[#&])auto\b/.test(location.hash);
+function readHash() {
+  const m = location.hash.match(/vs=([^&]*)/); if (!m) return null;
+  const parts = decodeURIComponent(m[1]).split('~'); if (parts.length < 3) return null;
+  const name = parts[0].slice(0, 14) || 'A friend', pops = Math.max(0, parseInt(parts[1], 10) || 0), code = parts[2];
+  let mode, arg;
+  if (/^L\d+$/.test(code)) { mode = 'level'; arg = Math.min(LEVELS.length, Math.max(1, +code.slice(1))) - 1; }
+  else if (/^D\d+$/.test(code)) { mode = 'daily'; arg = Math.max(1, +code.slice(1)); }
+  else return null;
+  return { name, pops, mode, arg, label: mode === 'level' ? 'Level ' + (arg + 1) : 'Daily Pop #' + arg };
+}
+
+// ---------- start ----------
+resize();
+newAttract();
+requestAnimationFrame(frame);
+(function boot() {
+  const vs = readHash();
+  openTitle();
+  if (vs) {
+    G.vsPending = vs;
+    const box = $('vsIntro'); box.hidden = false;
+    box.innerHTML = '<div class="vs"><b></b> popped <b></b> on <span></span>.<br>Can you beat that with one tap?</div>';
+    const bs = box.querySelectorAll('b'); bs[0].textContent = vs.name; bs[1].textContent = vs.pops; box.querySelector('span').textContent = vs.label;
+    $('playBtn').firstChild.textContent = 'Take the challenge'; $('playSub').textContent = vs.label;
+  }
+  if (AUTO) { const m = location.hash.match(/auto=L(\d+)/); if (m) begin('level', +m[1] - 1); else if (/auto=D/.test(location.hash)) begin('daily', G.day); }
+})();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => resize());
+window.G = G;
+// for the test tools
+window.T = { LEVELS, DAILY, CORE, begin, openTitle, openLevels, dailyInfo, store, view: () => [S, OX, OY] };
+</script>
+</body>
+</html>
